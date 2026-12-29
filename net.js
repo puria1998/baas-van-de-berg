@@ -3,7 +3,7 @@
 (function (g) {
 'use strict';
 const SERVERS = g.BVDB_SERVERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
-const PRE = 'baasvandeberg/v3/', DODE = g.BVDB_DOOD || 13000;
+const PRE = `baasvandeberg/v${g.REGELS.VERSIE}/`, DODE = g.BVDB_DOOD || 13000;
 const rid = () => Math.random().toString(36).slice(2, 10);
 const MIJ = rid(); // per keer laden uniek: twee tabbladen van dezelfde speler zijn zo twee verschillende banken
 const N = { echo: 0, echo1: 0, peil: 0, cs: [], code: null, bank: false, e: 0, h: null, n: -1, S: null, G: null, laatst: 0, gezien: new Set(), hier: {}, einde: 0, pauze: 0, stil: 0, vorig: Date.now(), wissel: () => {}, stand: () => {}, ik: null, tv: false };
@@ -63,7 +63,7 @@ function commando(d) {
 function beheer(d) { // de spelleider
   const S = N.S, R = g.REGELS;
   switch (d.d) {
-    case 'cfg': return void voer(s => { if (s.f !== 'lobby') return false; if (R.DUUR.includes(d.cfg.min)) s.cfg.min = d.cfg.min; if (typeof d.cfg.act === 'boolean') s.cfg.act = d.cfg.act; });
+    case 'cfg': return void voer(s => { if (s.f !== 'lobby') return false; if (R.DUUR.includes(d.cfg.min)) s.cfg.min = d.cfg.min; ['act', 'simpel'].forEach(k => { if (typeof d.cfg[k] === 'boolean') s.cfg[k] = d.cfg[k]; }); });
     case 'start': return void voer((s, G) => { if (s.f !== 'lobby' || R.begin(s) === false) return false; Object.assign(G, R.geheim()); });
     case 'pauze': return pauze(true); case 'verder': return pauze(false);
     case 'volgende': if (S.f === 'spel' && !S.pz && S.x && S.x.id === d.x) om(); return;
@@ -136,7 +136,7 @@ function binnen(code) { N.code = code; N.S = null; N.bank = false; N.e = 0; N.h 
 function wordBank(S, e, n) { N.S = S; N.G = g.REGELS.geheim(); N.bank = true; N.e = e; N.n = n; N.h = ikBank(); N.echo = nu(); N.hier = {}; Object.keys(S.sp).forEach(p => { N.hier[p] = S.sp[p].on ? nu() : 0; }); }
 function maak(code, S) { binnen(code); wordBank(S, 1, 0); stuur(); }
 function terug(code) { // na verversen van de pagina: was ik de bank?
-  try { const b = JSON.parse(localStorage.getItem('bvdb-bank')); if (b && b.code === code && b.S.v === 3 && speler(b.h) === N.ik && nu() - b.t < 6 * 3600000) { binnen(code); wordBank(b.S, b.e, b.n + 5); N.oud = b.h; N.stil = nu() + 3500; N.moetHervat = 2; if (!N.S.pz) N.S.dl = Math.max(5000, b.S.dl); return true; } } catch (e) {} return false;
+  try { const b = JSON.parse(localStorage.getItem('bvdb-bank')); if (b && b.code === code && b.S.v === g.REGELS.VERSIE && speler(b.h) === N.ik && nu() - b.t < 6 * 3600000) { binnen(code); wordBank(b.S, b.e, b.n + 5); N.oud = b.h; N.stil = nu() + 3500; N.moetHervat = 2; if (!N.S.pz) N.S.dl = Math.max(5000, b.S.dl); return true; } } catch (e) {} return false;
 }
 function uit() { if (N.code) { if (N.bank && !stil()) { const s = N.S; if (s.sp[N.ik]) { if (s.f === 'lobby') delete s.sp[N.ik]; else s.sp[N.ik].on = false; } if (s.tv) s.tv = s.tv.filter(p => p !== N.ik); N.n++; pub('s', { e: N.e, h: N.h, n: N.n, d: rest(), S: N.S }, true); pub('h', { e: N.e, h: N.h, n: N.n, weg: 1 }); try { localStorage.removeItem('bvdb-bank'); } catch (e) {} } else if (!N.bank) zeg({ a: 'weg' }); N.cs.forEach(c => { try { c.unsubscribe([PRE + N.code + '/s', PRE + N.code + '/h', PRE + N.code + '/c']); } catch (e) {} }); } clearTimeout(klok); N.code = null; N.S = null; N.bank = false; N.h = null; }
 g.NET = Object.assign(N, { verbind, zeg, voer, pauze, stuur, maak, binnen, terug, vrij, uit, aan, rid, volgende: om, PRE, stilstand: () => N.bank && nu() - N.echo > 9000, lokaal: d => { if (N.bank) { if (stil()) return; try { commando({ p: N.ik, u: rid(), ...d }); } catch (e) { console.error(e); } } else zeg(d); } });
