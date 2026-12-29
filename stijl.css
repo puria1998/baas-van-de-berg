@@ -84,7 +84,7 @@ input::placeholder{color:#6B84A3;font-weight:500}
 svg.bord{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;user-select:none;-webkit-user-select:none}
 svg.berg{will-change:transform}
 svg.bord text{font-family:Bord,sans-serif;text-anchor:middle;font-weight:800}
-.nr{font-size:52px;fill:#fff}.pot text{font-size:25px;fill:#fff}
+.nr{font-size:52px;fill:#fff}.simpel .nr{display:none}.pot text{font-size:25px;fill:#fff}
 .nm{font-size:25px;fill:var(--diep);paint-order:stroke;stroke:#fff;stroke-width:7px;stroke-linejoin:round;display:none}
 .veld{cursor:pointer}.veld:focus{outline:none}.veld:focus-visible .puls{opacity:1}.eig{display:none}
 .puls{opacity:0}.veld.hier .puls{opacity:1;animation:puls .5s ease-in-out 5 alternate}
@@ -115,11 +115,16 @@ svg.bord text{font-family:Bord,sans-serif;text-anchor:middle;font-weight:800}
 .vs text{font-family:Bord,sans-serif;text-anchor:middle;font-weight:800}
 .huren{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:16px;color:var(--ijs)}.huren b{color:#fff}
 
+/* opdracht en jury: over het bord heen, tot onder de balk met je geld */
+@media (max-width:899px),(max-height:559px){
+  .pan.vol{grid-area:auto;position:absolute;inset:var(--top) 0 0;z-index:4;background:var(--nacht);padding-top:22px;gap:14px}
+  .pan.vol .citaat{font-size:clamp(24px,8.2vw,36px);line-height:1.12}.pan.vol h2{font-size:34px;margin:0}
+}
 /* groepsmoment: vult het hele scherm onder de balk */
 .groot{position:absolute;inset:var(--top) 0 0;background:var(--nacht);z-index:4;padding:18px 18px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px}.groot>*{flex:none}
 .groot .klok{position:sticky;top:-18px;height:6px;z-index:2}.groot .klok.kort:after{right:0}
 .groot h2{font-size:38px}
-.groot .soort{color:var(--zon);font:700 21px/1 Bord,sans-serif}
+.soort{color:var(--zon);font:700 21px/1 Bord,sans-serif}
 .groot .onder{margin-top:auto;display:grid;gap:10px}
 .waarde{font:800 76px/1 Bord,sans-serif;text-align:center;font-variant-numeric:tabular-nums}.waarde small{font-size:26px;font-weight:700;margin-left:8px}
 .regel{display:grid;grid-template-columns:58px 1fr 58px;gap:12px;align-items:center}
@@ -186,7 +191,7 @@ input[type=range]::-moz-range-thumb{width:38px;height:38px;border-radius:50%;bac
 .tv .pan h2{font-size:clamp(38px,3.6vw,78px)}
 .tv .huren{font-size:.9em}.tv .pan h2.lang{font-size:clamp(28px,2.3vw,50px)}.tv .vs{width:clamp(62px,5vw,110px);height:clamp(62px,5vw,110px)}.tv .plek{grid-template-columns:clamp(62px,5vw,110px) 1fr}
 .tv .telling{font:800 clamp(26px,2.2vw,46px)/1.1 Bord,sans-serif;color:var(--zon);margin-top:.8em}.telling b{color:#fff}
-.tv .pan .citaat{font-size:clamp(32px,2.7vw,58px)}
+.tv .pan .soort{font-size:clamp(24px,2vw,44px);margin-bottom:.4em}.tv .pan .citaat{margin-bottom:.35em;font-size:clamp(32px,2.7vw,58px)}
 .tv .top{grid-row:1;height:auto;padding:clamp(14px,1.6vw,30px) clamp(18px,2.4vw,44px) clamp(10px,1vw,20px)}.tv .top b{font-size:clamp(24px,1.9vw,40px)}.tv .top .geld{font-size:clamp(24px,1.9vw,40px);color:#fff}
 .tv .groot{grid-column:2;grid-row:2/-1;inset:0;padding:clamp(20px,2.6vw,50px);font-size:clamp(19px,1.5vw,30px);gap:clamp(14px,1.6vw,30px)}
 .tv .groot h2{font-size:clamp(42px,4vw,86px)}.tv .groot .soort{font-size:clamp(24px,2vw,44px)}
@@ -213,6 +218,7 @@ input[type=range]::-moz-range-thumb{width:38px;height:38px;border-radius:50%;bac
   .spel{max-width:none;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);grid-template:auto auto minmax(0,1fr)/min(calc(100dvh - 44px),50vw) minmax(0,1fr)}
   .top{grid-column:1/-1}.kaart{grid-column:1;grid-row:2/-1;height:calc(100dvh - 44px);min-height:0}.stand,.pan{grid-column:2}
   .groot{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;gap:8px 24px;padding-top:12px}.groot>*{grid-column:1}.groot>.klok{grid-column:1/-1;top:-12px}.groot .onder{margin-top:0}
+  .pan.vol{grid-area:auto;display:grid;grid-template-columns:minmax(0,1fr) 230px;grid-auto-rows:min-content;gap:6px 24px;padding-top:14px}.pan.vol>:not(.klok){grid-column:1}.pan.vol .knoppen{grid-column:2;grid-row:1/span 9;align-self:start;margin:0;padding:0;grid-template-columns:1fr}.pan.vol .citaat{font-size:clamp(20px,3.9vw,32px)}
   .groot>.keuze,.groot>.tabel,.groot>.onder.doe{grid-column:2;grid-row:2/span 9}
   .begin{grid-template:1fr/1fr 1fr}.held{height:auto;min-height:100dvh}.held h1{font-size:min(17vw,29vh);left:calc(16px + env(safe-area-inset-left));bottom:14px}.begin .in{padding:16px 20px;align-content:center;gap:10px}
   #blad>div{max-height:94dvh}
@@ -220,7 +226,7 @@ input[type=range]::-moz-range-thumb{width:38px;height:38px;border-radius:50%;bac
 .tv .spel{padding:0}
 @media (max-height:820px){.tv .groot .tabel.veel{grid-template-columns:1fr 1fr}}
 @media (max-width:429px){.team{gap:8px;padding:9px;grid-template-columns:40px minmax(0,1fr)}.team .pi{width:40px;height:40px}.team b{font-size:17px}.keuze button{font-size:18px;gap:8px;grid-template-columns:38px minmax(0,1fr)}.keuze .pi{width:38px;height:38px}.keuze .duik{grid-template-columns:1fr}}
-@media (max-width:379px){.team{grid-template-columns:36px minmax(0,1fr);gap:8px;padding:8px}.team .pi{width:36px;height:36px}.team b{font-size:15px}.code{font-size:72px}.keuze button{font-size:16.500px}}
+@media (max-width:379px){.rijtje{grid-template-columns:minmax(0,1fr) 138px}.rijtje .sign{min-width:0}.rijtje input{font-size:18px;padding:14px 10px}.team{grid-template-columns:36px minmax(0,1fr);gap:8px;padding:8px}.team .pi{width:36px;height:36px}.team b{font-size:15px}.code{font-size:72px}.keuze button{font-size:16.500px}}
 @media (prefers-reduced-motion:reduce){.veld.hier .puls,.steen.rol,.sneeuw i,.pan h2.jij{animation:none}.pn{transition:none}}
 /* kleine telefoons: de knop onderaan blijft altijd in beeld */
 @media (max-height:600px) and (max-width:899px) and (orientation:portrait){.groot{gap:8px}.groot .binnen{gap:3px}.groot .binnen .wie>span{width:22px;height:22px}.groot .binnen .wie{min-height:22px}.regel button,input[type=range]{height:48px}.groot .onder.doe{gap:6px}.groot .onder.doe .sign{position:sticky;bottom:0;z-index:1}}

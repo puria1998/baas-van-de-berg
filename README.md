@@ -4,10 +4,11 @@ Bordspel voor een groep op wintersport. Iedereen speelt op zijn eigen telefoon, 
 
 **Spelen:** https://puria1998.github.io/baas-van-de-berg/
 
-- Zo werkt het: gooi en loop over de berg. Is een plek vrij, dan is hij van je team. Is hij van een ander, dan betaal je huur. Hebben alle teams gegooid, dan volgt een minispel waar iedereen aan meedoet: raad hoe hoog de Matterhorn is, zing iets voor de zaal of gooi sneeuwballen. Het team met het meeste geld wint.
-- 2 tot 8 teams, van 7 vrienden tot een hele zaal. Kies je hetzelfde team, dan spelen jullie samen.
+- Zo werkt het: gooi en loop over de berg. Is een plek vrij, dan is hij van je team. Is hij van een ander, dan betaal je huur. Hebben alle teams gegooid, dan volgt een minispel: iedereen raadt, stemt of gooit sneeuwballen, of één team doet een opdracht. Het team met het meeste geld wint.
+- 2 tot 8 teams, van 7 vrienden tot een hele zaal. Je ziet er eerst vier; de rest staat achter *Meer teams*. Kies je hetzelfde team, dan spelen jullie samen.
 - Groot scherm: open de link op een tv of laptop, kies *Groot scherm* en vul de kamercode in.
 - Duur: 10, 15, 20, 30 of 45 minuten; standaard 15.
+- Wie de kamer maakt, is de spelleider en start het spel. Is die twee minuten weg uit de lobby, dan krijgt iemand anders de startknop.
 - De spelleider kiest de regels: *Simpel* (standaard) of *Uitgebreid*, met kopen, bouwen, overnemen, een veiling, een pot en de EHBO-post.
 - Samen in een team: elke beurt gooit iemand anders. Bij de sneeuwballen tellen de meeste stemmen. In de uitgebreide regels stemt het team over kopen, overnemen en bouwen op de eigen plek, hooguit tien tellen; bij gelijke stand beslist wie gegooid heeft. Op de veiling telt het middelste bod.
 

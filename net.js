@@ -3,7 +3,7 @@
 (function (g) {
 'use strict';
 const SERVERS = g.BVDB_SERVERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
-const PRE = `baasvandeberg/v${g.REGELS.VERSIE}/`, DODE = g.BVDB_DOOD || 13000;
+const PRE = `baasvandeberg/v${g.REGELS.VERSIE}/`, DODE = g.BVDB_DOOD || 13000, WACHT = g.BVDB_WACHT || 120000; // WACHT: zo lang houden we in de lobby de startknop vast voor de maker
 const rid = () => Math.random().toString(36).slice(2, 10);
 const MIJ = rid(); // per keer laden uniek: twee tabbladen van dezelfde speler zijn zo twee verschillende banken
 const N = { echo: 0, echo1: 0, peil: 0, cs: [], code: null, bank: false, e: 0, h: null, n: -1, S: null, G: null, laatst: 0, gezien: new Set(), hier: {}, einde: 0, pauze: 0, stil: 0, vorig: Date.now(), wissel: () => {}, stand: () => {}, ik: null, tv: false };
@@ -39,7 +39,7 @@ function zetKlok() { // na elke wijziging: wanneer is deze fase voorbij?
   N.einde = nu() + S.dl; N.fase = nu(); klok = setTimeout(om, S.dl);
 }
 const tel = () => { const S = N.S; if (S.f === 'spel' && !S.pz && N.fase) { S.ms += Math.min(120000, nu() - N.fase); } N.fase = nu(); };
-function om() { if (!N.bank || stil()) return; tel(); try { g.REGELS.tijd(N.S, N.G); } catch (e) { console.error(e); N.G = g.REGELS.geheim(); try { g.REGELS.volgende(N.S); } catch (f) { console.error(f); g.REGELS.beurt(N.S); } } zetKlok(); stuur(); }
+function om(sla) { if (!N.bank || stil()) return; tel(); try { g.REGELS[sla === true ? 'slaOver' : 'tijd'](N.S, N.G); } catch (e) { console.error(e); N.G = g.REGELS.geheim(); try { g.REGELS.volgende(N.S); } catch (f) { console.error(f); g.REGELS.beurt(N.S); } } zetKlok(); stuur(); }
 /* de bank voert een wijziging uit; f geeft false als er niets veranderde */
 function voer(f) {
   if (!N.bank) return false; const S = N.S, id = S.x && S.x.id, ff = S.f, haast = S.x && S.x.haast; const r = f(S, N.G); if (r === false) return false;
@@ -66,9 +66,9 @@ function beheer(d) { // de spelleider
     case 'cfg': return void voer(s => { if (s.f !== 'lobby') return false; if (R.DUUR.includes(d.cfg.min)) s.cfg.min = d.cfg.min; ['act', 'simpel'].forEach(k => { if (typeof d.cfg[k] === 'boolean') s.cfg[k] = d.cfg[k]; }); });
     case 'start': return void voer((s, G) => { if (s.f !== 'lobby' || R.begin(s) === false) return false; Object.assign(G, R.geheim()); });
     case 'pauze': return pauze(true); case 'verder': return pauze(false);
-    case 'volgende': if (S.f === 'spel' && !S.pz && S.x && S.x.id === d.x) om(); return;
+    case 'volgende': if (S.f === 'spel' && !S.pz && S.x && S.x.id === d.x) om(true); return;
     case 'stop': return void voer(s => { if (s.f !== 'spel') return false; s.pz = false; R.einde(s); });
-    case 'opnieuw': return void voer(s => { if (s.f !== 'einde') return false; const o = R.nieuw(s.code); Object.keys(s).forEach(k => { if (!['sp', 'cfg', 'baas', 'tv', 'weg', 'xi', 'code'].includes(k)) delete s[k]; }); Object.keys(o).forEach(k => { if (s[k] === undefined) s[k] = o[k]; }); s.x = null; });
+    case 'opnieuw': return void voer(s => { if (s.f !== 'einde') return false; const o = R.nieuw(s.code); Object.keys(s).forEach(k => { if (!['sp', 'cfg', 'baas', 'tv', 'weg', 'xi', 'code'].includes(k)) delete s[k]; }); Object.keys(o).forEach(k => { if (s[k] === undefined) s[k] = o[k]; }); s.x = null; if (!s.sp[s.baas] || !s.sp[s.baas].on) s.los = 1; }); // wie nu de leiding heeft, houdt die
     case 'eruit': return void voer(s => { if (!Object.hasOwn(s.sp, d.wie) || d.wie === R.leider(s)) return false; delete s.sp[d.wie]; (s.weg = s.weg || []).push(d.wie); });
   }
 }
@@ -109,6 +109,7 @@ function tik() {
     if (!(N.t = (N.t || 0) + 1) || N.t % 3 === 0) pub('h', { e: N.e, h: N.h, n: N.n });
     N.hier[N.ik] = nu(); let w = false;
     Object.entries(N.S.sp).forEach(([p, o]) => { const on = nu() - (N.hier[p] || 0) < 22000; if (o.on !== on) { o.on = on; w = true; } });
+    { const b = N.S.sp[N.S.baas]; if (!b || b.on) { N.baasWeg = 0; if (N.S.los && b) { delete N.S.los; w = true; } } else { N.baasWeg = N.baasWeg || nu(); if (N.S.f === 'lobby' && !N.S.los && nu() - N.baasWeg > WACHT) { N.S.los = 1; w = true; } } }
     if (N.S.tv) { const v = N.S.tv.filter(p => nu() - (N.hier[p] || 0) < 22000); if (v.length !== N.S.tv.length) { N.S.tv = v; w = true; } }
     if (w) { stuur(); if (N.S.x && N.S.x.in && g.REGELS.compleet(N.S)) om(); }
     return;
