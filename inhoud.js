@@ -99,14 +99,14 @@ const OPDRACHT = [
   'Doe het weerbericht voor morgen, met handgebaren en slecht nieuws.',
   'Beeld een skiër uit die de sleeplift voor het eerst pakt.',
   'Geef drie mensen in de zaal een welgemeend compliment. Geen herhaling.',
-  'Vertel de slechtste mop die je kent. Er moet minstens één iemand kreunen.',
+  'Vertel de slechtste mop die je kent. Er moet minstens één kreun klinken.',
   'Maak een teamfoto als reclameposter voor een skigebied. Laat hem aan de zaal zien.',
   'Rap of rijm vier regels over deze reis.',
   'Speel een gesprek na tussen twee sneeuwpoppen op de eerste lentedag.',
   'Doe een Oscar-toespraak voor de prijs Beste Valpartij.',
   'Leg een skibril uit aan iemand uit de zeventiende eeuw.',
-  'Vraag iemand uit de zaal ten dans en houd het twintig seconden vol.',
-  'Beschrijf iemand uit de zaal zonder de naam te noemen. Raadt de zaal wie het is, dan is het gelukt.'
+  'Dans twintig seconden met iemand uit de zaal. Of met een jas, als niemand durft.',
+  'Beschrijf iemand uit de zaal, zonder naam en zonder uiterlijk. Raadt de zaal wie het is, dan is het gelukt.'
 ];
 /* Schattingsvragen, nagezocht op 29 december 2026 (Wikipedia, KNMI, Les 3 Vallées, NIST). a antwoord, l laagste, h hoogste, s stap, e eenheid. */
 const VRAAG = [
@@ -143,7 +143,7 @@ const STEM = [
   { q: 'Welk team staat morgen als eerste op de piste?', g: 100 },
   { q: 'Welk team ligt morgen het langst in bed?', g: -80 },
   { q: 'Welk team raakt op de berg iemand kwijt?', g: -80 },
-  { q: 'Welk team doet alsof het kan skiën?', g: -60 },
+  { q: 'Welk team doet alsof skiën heel makkelijk is?', g: -60 },
   { q: 'Welk team heeft de beste après-skimoves?', g: 120 },
   { q: 'Welk team vergeet gegarandeerd de skipassen?', g: -80 },
   { q: 'Welk team zou je de bank toevertrouwen?', g: 120 },
@@ -152,7 +152,7 @@ const STEM = [
   { q: 'Welk team heeft de mooiste outfits voor op de piste?', g: 100 },
   { q: 'Welk team bestelt op de berg meteen de duurste lunch?', g: -80 },
   { q: 'Met welk team wil je vastzitten in de gondel?', g: 120 },
-  { q: 'Met welk team wil je absoluut niet vastzitten in de gondel?', g: -80 },
+  { q: 'Welk team praat in de gondel aan één stuk door?', g: -80 },
   { q: 'Welk team is het fanatiekst?', g: -60 },
   { q: 'Welk team heeft vanavond de meeste pech gehad?', g: 150 },
   { q: 'Welk team heeft op dag één al spierpijn?', g: -60 },

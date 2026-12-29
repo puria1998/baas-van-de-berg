@@ -65,8 +65,8 @@ const HOTEL = '<path d="M-19 14v-34h38v34z" fill="#fff" stroke="#12305A" stroke-
 const BOVEN = new Set([4, 7, 9, 17, 20]); // bij deze velden staat de naam boven de schijf, onder is geen plaats
 function maak(el) {
   el.innerHTML = `<svg class="bord berg" viewBox="0 0 1000 1000" aria-hidden="true">${berg(true)}</svg>
-  <svg class="bord" viewBox="0 0 1000 1000" role="img" aria-label="Pistekaart met 24 plekken">
-    <g class="velden">${VELD.map((v, i) => `<g class="veld" data-i="${i}" transform="translate(${XY[i]})" role="button" aria-label="${v.n}"><circle r="62" fill="transparent"/><circle class="ring" r="56" fill="none" stroke-width="11"/><circle class="puls" r="60" fill="none" stroke="#FFC42E" stroke-width="13"/>${schijf(i)}<g class="gb" transform="translate(36 38)"></g></g>`).join('')}</g>
+  <svg class="bord" viewBox="0 0 1000 1000" role="group" aria-label="Pistekaart met 24 plekken, blader met de pijltjes">
+    <g class="velden">${VELD.map((v, i) => `<g class="veld" data-i="${i}" transform="translate(${XY[i]})" role="button" tabindex="${i ? -1 : 0}" aria-label="${v.n}"><circle r="62" fill="transparent"/><circle class="ring" r="56" fill="none" stroke-width="11"/><circle class="puls" r="60" fill="none" stroke="#FFC42E" stroke-width="13"/>${schijf(i)}<g class="gb" transform="translate(36 38)"></g><g class="eig" transform="translate(-37 38)"></g></g>`).join('')}</g>
     <g class="namen">${VELD.map((v, i) => `<text class="nm" x="${XY[i][0]}" y="${XY[i][1] + (BOVEN.has(i) ? -66 : 82)}">${v.n}</text>`).join('')}</g>
     <g class="pot" transform="translate(500 56)"><rect x="-52" y="-22" width="104" height="38" rx="6" fill="#12305A"/><text y="8">pot 0</text></g><g class="pions"></g></svg>`;
 }
