@@ -106,7 +106,7 @@ svg.bord text{font-family:Bord,sans-serif;text-anchor:middle;font-weight:800}
 .logboek{display:grid;gap:6px;margin-top:14px;color:var(--ijs);font-size:15px;line-height:1.3}.logboek div{display:grid;grid-template-columns:24px 1fr;gap:9px;align-items:start}.logboek .pi{width:24px;height:24px}.logboek b{color:#fff}
 .stip{color:var(--mist);font-size:15px;margin-top:10px}.kaartje{color:var(--ijs);margin-bottom:6px}.kaartkop{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.bedrag{font:800 27px/1 Bord,sans-serif;color:#7BE0A6}.bedrag.min{color:#FFA79F}
 .pan .knoppen{margin-top:auto;padding-top:12px;position:sticky;bottom:0;background:var(--nacht);z-index:1}
-.oordeel{grid-template-columns:1fr 1fr}.oordeel button{min-height:58px;border:3px solid #fff;font-size:23px;font-weight:800}.oordeel button[disabled]{opacity:.45}.oordeel button[aria-pressed=true]{background:var(--zon);border-color:var(--zon);color:var(--diep);opacity:1}
+.oordeel{grid-template-columns:1fr 1fr}.oordeel button{min-height:58px;border:3px solid #fff;font-size:23px;font-weight:800}.oordeel button small{display:block;font:500 15px/1.2 Tekst,sans-serif;margin-top:2px}.oordeel .geld{margin-left:.35em;white-space:nowrap}.oordeel button[disabled]{opacity:.45}.oordeel button[aria-pressed=true]{background:var(--zon);border-color:var(--zon);color:var(--diep);opacity:1}
 .klok{position:absolute;left:0;top:0;height:5px;width:100%;background:var(--diep)}.klok i{display:block;height:100%;background:var(--zon);transform-origin:left}
 .klok.kort i,.pan.jij .klok.kort i{background:#FF6B5E}.klok.kort:after{content:attr(data-s);position:absolute;right:10px;top:9px;width:30px;height:30px;border-radius:50%;background:#FF6B5E;color:var(--diep);font:800 20px/30px Bord,sans-serif;text-align:center}
 .voor{color:var(--zon);font-weight:700}
@@ -185,6 +185,7 @@ input[type=range]::-moz-range-thumb{width:38px;height:38px;border-radius:50%;bac
 .tv .pan{grid-row:2;padding:clamp(18px,2.4vw,44px);font-size:clamp(19px,1.5vw,30px)}
 .tv .pan h2{font-size:clamp(38px,3.6vw,78px)}
 .tv .huren{font-size:.9em}.tv .pan h2.lang{font-size:clamp(28px,2.3vw,50px)}.tv .vs{width:clamp(62px,5vw,110px);height:clamp(62px,5vw,110px)}.tv .plek{grid-template-columns:clamp(62px,5vw,110px) 1fr}
+.tv .telling{font:800 clamp(26px,2.2vw,46px)/1.1 Bord,sans-serif;color:var(--zon);margin-top:.8em}.telling b{color:#fff}
 .tv .pan .citaat{font-size:clamp(32px,2.7vw,58px)}
 .tv .top{grid-row:1;height:auto;padding:clamp(14px,1.6vw,30px) clamp(18px,2.4vw,44px) clamp(10px,1vw,20px)}.tv .top b{font-size:clamp(24px,1.9vw,40px)}.tv .top .geld{font-size:clamp(24px,1.9vw,40px);color:#fff}
 .tv .groot{grid-column:2;grid-row:2/-1;inset:0;padding:clamp(20px,2.6vw,50px);font-size:clamp(19px,1.5vw,30px);gap:clamp(14px,1.6vw,30px)}
@@ -221,3 +222,6 @@ input[type=range]::-moz-range-thumb{width:38px;height:38px;border-radius:50%;bac
 @media (max-width:429px){.team{gap:8px;padding:9px;grid-template-columns:40px minmax(0,1fr)}.team .pi{width:40px;height:40px}.team b{font-size:17px}.keuze button{font-size:18px;gap:8px;grid-template-columns:38px minmax(0,1fr)}.keuze .pi{width:38px;height:38px}.keuze .duik{grid-template-columns:1fr}}
 @media (max-width:379px){.team{grid-template-columns:36px minmax(0,1fr);gap:8px;padding:8px}.team .pi{width:36px;height:36px}.team b{font-size:15px}.code{font-size:72px}.keuze button{font-size:16.500px}}
 @media (prefers-reduced-motion:reduce){.veld.hier .puls,.steen.rol,.sneeuw i,.pan h2.jij{animation:none}.pn{transition:none}}
+/* kleine telefoons: de knop onderaan blijft altijd in beeld */
+@media (max-height:600px) and (max-width:899px) and (orientation:portrait){.groot{gap:8px}.groot .binnen{gap:3px}.groot .binnen .wie>span{width:22px;height:22px}.groot .binnen .wie{min-height:22px}.regel button,input[type=range]{height:48px}.groot .onder.doe{gap:6px}.groot .onder.doe .sign{position:sticky;bottom:0;z-index:1}}
+@media (max-width:379px){.oordeel button{font-size:20px;padding:6px 4px}}

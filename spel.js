@@ -44,6 +44,15 @@ const tril = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e)
 async function wakkerBlijven() { try { if (!slot && navigator.wakeLock) { slot = await navigator.wakeLock.request('screen'); slot.addEventListener('release', () => { slot = null; }); } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && code) { wakkerBlijven(); hoi(); } });
 
+/* Elk nieuw bericht tekent knoppen opnieuw. Gebeurt dat net terwijl je vinger erop ligt, dan raakt je tik kwijt, en met een volle zaal gebeurt dat vaak. Dan tikken we alsnog op dezelfde knop. */
+let raak = null, dubbel = null; const stap = () => (S && S.x ? S.x.id : 0);
+document.addEventListener('pointerdown', e => { const b = e.target.closest('[data-a]'); raak = b ? { b, sel: adres(b), x: stap(), px: e.clientX, py: e.clientY } : null; }, true);
+document.addEventListener('pointerup', e => {
+  const r = raak; raak = null; if (!r || r.b.isConnected || r.x !== stap() || Math.hypot(e.clientX - r.px, e.clientY - r.py) > 12) return;
+  const n = document.querySelector(r.sel); if (n && !n.disabled) { n.click(); dubbel = { sel: r.sel, t: nu() }; }
+}, true);
+document.addEventListener('click', e => { const b = e.isTrusted && dubbel && nu() - dubbel.t < 500 && e.target.closest('[data-a]'); if (b && adres(b) === dubbel.sel) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+
 /* ---------- naar de bank ---------- */
 const hoi = extra => { if (code) N.lokaal(TV ? { a: 'hi', tv: 1 } : { a: 'hi', n: naam, ...(nu() < weerTot ? { weer: 1 } : {}), ...extra }); };
 N.hoi = hoi; setInterval(() => { if (S || zoekt) hoi(); }, 6000);
@@ -100,7 +109,7 @@ function lobby() {
   const y = scrollY;
   zet(app, `<main class="lobby"><section class="lobkop"><div><p>Kamercode</p><p class="code">${esc(code)}</p></div><div class="qr">${qr(link())}</div><button class="sec" data-a="deel">Deel de link met je groep</button></section>
     <section><h2>${mijn() == null ? 'Kies een team' : 'Je speelt met ' + esc(PION[mijn()].n)}</h2><p class="stil">Kies je hetzelfde team als een ander, dan spelen jullie samen.</p><div class="teams">${PION.map((_, t) => teamKnop(t)).join('')}</div>${los.length ? `<p class="stil" style="margin-top:12px">Nog geen team: ${los.map(p => esc(p.n)).join(', ')}</p>` : ''}</section>
-    ${b ? `<section><h3>Hoe lang spelen jullie?</h3><div class="keus">${[20, 30, 45].map(m => `<button data-a="duur" data-m="${m}" aria-pressed="${S.cfg.min === m}">${m} minuten</button>`).join('')}</div>${nt > 1 ? `<p class="stil" style="margin-top:8px">Met ${nt} teams is iedereen ongeveer ${Math.round(S.cfg.min / (.7 + .5 * nt))} keer aan de beurt.</p>` : ''}</section>
+    ${b ? `<section><h3>Hoe lang spelen jullie?</h3><div class="keus">${R.DUUR.map(m => `<button data-a="duur" data-m="${m}" aria-pressed="${S.cfg.min === m}">${m} min</button>`).join('')}</div>${nt > 1 ? `<p class="stil" style="margin-top:8px">Met ${nt} teams is iedereen ongeveer ${Math.round(S.cfg.min / (.7 + .5 * nt))} keer aan de beurt.</p>` : ''}</section>
     <section><button class="vink" role="switch" aria-checked="${S.cfg.act}" data-a="acts"><span><b>Opdrachten voor de zaal</b><br><span class="stil">Een team zingt, speelt of danst iets en de rest stemt of het gelukt is.</span></span><span class="schuif"></span></button></section>
     <section><h3>Bord op een groot scherm</h3><p class="stil">Open op een tv of laptop ${esc(BASIS.replace(/^https?:\/\//, ''))} en kies Groot scherm. De code is ${esc(code)}.</p></section>` : `<p class="stil">${spelleider()} start het spel. Duur: ${S.cfg.min} minuten.</p>`}
     <section><button class="vink" role="switch" aria-checked="${geluid}" data-a="geluid"><span><b>Geluid bij je beurt</b><br><span class="stil">Alleen op deze telefoon.</span></span><span class="schuif"></span></button></section>
@@ -182,29 +191,37 @@ function plekInfo(i, mt) { // mt: van welk team tellen we wat het al heeft
 }
 const bedrag = c => { const n = KAART[c].e.geld; return n ? `<p class="bedrag ${n < 0 ? 'min' : ''}">${n > 0 ? '+' : '−'}${f(Math.abs(n))}</p>` : ''; };
 const instap = () => (!TV && mijn() == null ? `<div class="knoppen"><button class="sign" data-a="kiesteam">Kies een team en doe mee</button></div>` : '');
+const ronde = () => `<p class="stip">${S.laatste ? '<span class="voor">Laatste ronde: dubbele huur</span>' : `Ronde ${S.r}, nog ongeveer ${minuten()} min`}</p>`;
 /* wat een wachtende speler ziet: wanneer ben ik, hoe ver zijn we, wat gebeurde er net */
 function wachten() {
   const m = mijn(), i = S.vg.indexOf(m), n = i - S.b; let t = '';
-  if (!TV && i >= 0) t = `<p>${n === 1 ? ww(m, 'Jij bent hierna.', 'Jullie zijn hierna.') : n > 1 ? `Nog ${n} beurten, dan ${ww(m, 'ben jij', 'zijn jullie')}.` : S.laatste ? ww(m, 'Jouw laatste beurt is geweest.', 'Jullie laatste beurt is geweest.') : ww(m, 'Jij bent weer in de volgende ronde.', 'Jullie zijn weer in de volgende ronde.')}</p>`;
-  if (!TV) t += `<p class="stip">${S.laatste ? '<span class="voor">Laatste ronde: dubbele huur</span>' : `Ronde ${S.r}, nog ongeveer ${minuten()} min`}</p>`;
-  return t;
+  if (!TV && i >= 0) t = `<p>${n === 1 ? ww(m, 'Jij bent hierna.', R.volgendeGooier(S, m) === pid ? 'Jullie zijn hierna en jij gooit.' : 'Jullie zijn hierna.') : n > 1 ? `Nog ${n} beurten, dan ${ww(m, 'ben jij', 'zijn jullie')}.` : S.laatste ? ww(m, 'Jouw laatste beurt is geweest.', 'Jullie laatste beurt is geweest.') : ww(m, 'Jij bent weer in de volgende ronde.', 'Jullie zijn weer in de volgende ronde.')}</p>`;
+  return TV ? t : t + ronde();
 }
 const logboek = () => (S.log.length ? `<div class="logboek">${S.log.slice(-3).reverse().map(l => `<div>${B.pion(l.t)}<span><b>${wie(l.t)}</b>: ${esc(l.m)}</span></div>`).join('')}</div>` : '');
 const tip = () => (!TV && !get(localStorage, 'bvdb-bordtip') ? '<p class="stip tip">Tik op een plek op het bord voor de huur en de eigenaar.</p>' : '');
+/* Samen stemmen over kopen, bouwen of overnemen. De aantallen staan in data-tel, zodat ze bijwerken zonder dat de knop onder je vinger verandert. */
+const stemmen = a => { const l = R.stemmers(S, S.x.t), n = (S.x[a] || []).filter(p => l.includes(p)).length; return n === 1 ? '1 stem' : n + ' stemmen'; };
+const mijnStem = () => keus[S.x.id] || ['ja', 'nee'].find(a => (S.x[a] || []).includes(pid));
+const tellen = () => document.querySelectorAll('[data-tel]').forEach(e => { const n = stemmen(e.dataset.tel); if (e.textContent !== n) e.textContent = n; });
+const stemKnoppen = (ja, prijs, nee, vraag = '') => { const g = R.gooier(S); return `<p class="stip">${vraag || 'Stem mee.'}${g && !vraag ? ` Bij gelijke stand beslist ${g === pid ? 'jij' : esc(S.sp[g].n)}.` : ''}</p><div class="knoppen oordeel">${[['ja', ja + geld(prijs)], ['nee', nee]].map(([a, n]) => `<button data-a="${a}" aria-pressed="${mijnStem() === a}"><span>${n}</span><small data-tel="${a}">${stemmen(a)}</small></button>`).join('')}</div>`; };
+const tussenstand = () => (R.stemt(S) ? '<p class="stip telling">Het team stemt. Ja: <b data-tel="ja">' + stemmen('ja') + '</b>, nee: <b data-tel="nee">' + stemmen('nee') + '</b>.</p>' : '');
 function inhoud() {
   const x = S.x, t = x.t, m = !TV && t === mijn() && t != null, w = t != null ? wie(t) : '', een = t != null && solo(t), voor = x.voor ? `<p class="voor">${esc(x.voor)}</p>` : '', kaartje = x.c != null ? `<p class="kaartje">${esc(KAART[x.c].t)}</p>` : '';
-  const kijk = `<h2>${w} ${een ? 'is' : 'zijn'} aan de beurt</h2>`, jij = `<h2 class="jij">${een ? 'Jij bent' : 'Jullie zijn'} aan de beurt</h2>`;
+  const g = R.gooier(S), gn = g ? esc(S.sp[g].n) : '', mag = m && R.mag(S, pid), samen = R.stemt(S), over = mag && g && g !== pid ? `<p>${gn} reageert niet. Nu mag iedereen in jullie team.</p>` : '';
+  const kijk = `<h2>${w} ${een ? 'is' : 'zijn'} aan de beurt</h2>${g ? `<p>${gn} gooit.</p>` : ''}`, jij = `<h2 class="jij">${g === pid ? `Jij gooit voor ${w}` : g ? `${gn} gooit voor jullie` : `${een ? 'Jij bent' : 'Jullie zijn'} aan de beurt`}</h2>`;
+  const doet = wat => (m && g && !mag ? `<p class="stip">${gn} ${wat}</p>` : '');
   switch (x.k) {
     case 'start': { const p = mijn() != null ? R.plekken(S, mijn())[0] : null; return `<h2>Daar gaan we!</h2><p>Elk team begint met ${f(R.START)} en één plek op de berg.${p != null ? ` ${solo(mijn()) ? 'Jij krijgt' : 'Jullie krijgen'} <b>${VELD[p].n}</b>.` : ''}</p><p>${wie(S.vg[0])} ${solo(S.vg[0]) ? 'begint' : 'beginnen'}.</p>`; }
     case 'laatste': return '<h2>Laatste ronde!</h2><p>Alle huur telt nu dubbel. Daarna tellen we het geld en alle plekken bij elkaar op.</p>';
-    case 'gooi': { if (!m) return kijk + (x.ge != null ? `<p>Er is gebouwd op ${VELD[x.ge].n}.</p>` : '') + wachten(); const b = R.kanBouwen(S, t).filter(i => R.bouwprijs(i, R.niveau(S, i)) <= S.tm[t].g); return `${jij}${S.laatste ? '<p class="voor">Laatste ronde: dubbele huur.</p>' : ''}${x.ge != null ? `<p>Gebouwd op ${VELD[x.ge].n}.</p>` : S.tm[t].pas ? '<p>De volgende huur is gratis.</p>' : ''}<div class="knoppen ${b.length && x.ge == null ? 'twee' : ''}">${teken('gooi', 'Gooi')}${b.length && x.ge == null ? tweede('bouwlijst', 'Eerst bouwen') : ''}</div>`; }
-    case 'ehbo': return m ? `<h2 class="jij">${een ? 'Jij ligt' : 'Jullie liggen'} in de EHBO-post</h2><p>Gooi dubbel, of betaal 50 en ga meteen verder.</p><div class="knoppen twee">${teken('uitkopen', 'Betaal', geld(50), S.tm[t].g < 50)}${tweede('gooi', 'Waag een worp')}</div>` : `<h2>${w} ${een ? 'ligt' : 'liggen'} in de EHBO-post</h2><p>Dubbel gooien of 50 betalen.</p>${wachten()}`;
+    case 'gooi': { if (!m) return kijk + (x.ge != null ? `<p>Er is gebouwd op ${VELD[x.ge].n}.</p>` : '') + wachten(); const b = R.kanBouwen(S, t).filter(i => R.bouwprijs(i, R.niveau(S, i)) <= S.tm[t].g); if (!mag) return `${jij}${x.ge != null ? `<p>Gebouwd op ${VELD[x.ge].n}.</p>` : ''}<p>Valt er iets te kiezen, dan stemmen jullie samen.</p>${ronde()}`; return `${jij}${over}${S.laatste ? '<p class="voor">Laatste ronde: dubbele huur.</p>' : ''}${x.ge != null ? `<p>Gebouwd op ${VELD[x.ge].n}.</p>` : S.tm[t].pas ? '<p>De volgende huur is gratis.</p>' : ''}<div class="knoppen ${b.length && x.ge == null ? 'twee' : ''}">${teken('gooi', 'Gooi')}${b.length && x.ge == null ? tweede('bouwlijst', 'Eerst bouwen') : ''}</div>`; }
+    case 'ehbo': return m ? `<h2 class="jij">${een ? 'Jij ligt' : 'Jullie liggen'} in de EHBO-post</h2>${mag ? `${over || `<p>${g ? 'Jij kiest. ' : ''}Gooi dubbel, of betaal 50 en ga meteen verder.</p>`}<div class="knoppen twee">${teken('uitkopen', 'Betaal', geld(50), S.tm[t].g < 50)}${tweede('gooi', 'Waag een worp')}</div>` : `<p>${gn} kiest: 50 betalen of een worp wagen.</p>${ronde()}`}` : `<h2>${w} ${een ? 'ligt' : 'liggen'} in de EHBO-post</h2><p>Dubbel gooien of 50 betalen.</p>${wachten()}`;
     case 'loop': return x.a ? (nu() < klaarLoop ? `<h2>${m ? (een ? 'Je gooit' : 'Jullie gooien') : `${w} ${een ? 'gooit' : 'gooien'}`}…</h2>` : `<h2>${m ? (een ? 'Je gooit' : 'Jullie gooien') : `${w} ${een ? 'gooit' : 'gooien'}`} ${x.a + x.b}</h2><p>${x.dub ? '<b class="voor">Dubbel! 50 erbij. </b>' : ''}Op weg naar ${VELD[x.naar].n}.</p>`) : `${kaartje}<h2>Op weg naar ${VELD[x.naar].n}</h2>`;
-    case 'koop': return voor + plekInfo(x.i, t) + (m ? `<div class="knoppen twee">${teken('ja', 'Koop', geld(VELD[x.i].p))}${tweede('nee', 'Laat gaan')}</div>` : `<p style="margin-top:8px">${w} ${een ? 'kan' : 'kunnen'} dit kopen voor ${VELD[x.i].p}.</p>`);
-    case 'thuis': { const wat = R.niveau(S, x.i) ? 'hotel' : 'hut'; return `${voor}<h2>${m ? (een ? 'Je bent' : 'Jullie zijn') : `${w} ${een ? 'is' : 'zijn'}`} thuis op ${VELD[x.i].n}</h2><p>${m ? (een ? 'Je mag' : 'Jullie mogen') : `${w} ${een ? 'mag' : 'mogen'}`} hier een ${wat} bouwen voor de halve prijs.</p>${m ? `<div class="knoppen twee">${teken('ja', 'Bouw', geld(x.pr))}${tweede('nee', 'Nu niet')}</div>` : ''}`; }
-    case 'over': return `<h2 ${x.m.length > 64 ? 'class="lang"' : ''}>${esc(x.m)}</h2>${m ? `<p>${een ? 'Wil je' : 'Willen jullie'} deze plek zelf hebben?</p><div class="knoppen twee">${teken('ja', 'Neem over', geld(x.prijs))}${tweede('nee', 'Laat maar')}</div>` : `<p>${w} ${een ? 'mag' : 'mogen'} de plek overnemen voor ${f(x.prijs)}.</p>`}`;
-    case 'kaart': return `${voor}<div class="kaartkop"><p class="stil">Sneeuwbalkaart voor ${w}</p>${bedrag(x.c)}</div><p class="citaat">${esc(KAART[x.c].t)}</p>${m ? `<div class="knoppen">${teken('ok', 'Oké')}</div>` : ''}`;
-    case 'act': return `${voor}<p class="stil">Opdracht voor ${w}, goed voor 200</p><p class="citaat">${esc(OPDRACHT[x.c])}</p>${m ? `<div class="knoppen twee">${teken('klaar', 'Gedaan')}${tweede('sla', 'Sla over')}</div>` : ''}`;
+    case 'koop': return voor + plekInfo(x.i, t) + (m && samen ? stemKnoppen('Koop', VELD[x.i].p, 'Laat gaan') : m ? `<div class="knoppen twee">${teken('ja', 'Koop', geld(VELD[x.i].p))}${tweede('nee', 'Laat gaan')}</div>` : `<p style="margin-top:8px">${w} ${een ? 'kan' : 'kunnen'} dit kopen voor ${VELD[x.i].p}.</p>${tussenstand()}`);
+    case 'thuis': { const wat = R.niveau(S, x.i) ? 'hotel' : 'hut'; return `${voor}<h2>${m ? (een ? 'Je bent' : 'Jullie zijn') : `${w} ${een ? 'is' : 'zijn'}`} thuis op ${VELD[x.i].n}</h2><p>${m ? (een ? 'Je mag' : 'Jullie mogen') : `${w} ${een ? 'mag' : 'mogen'}`} hier een ${wat} bouwen voor de halve prijs.</p>${m && samen ? stemKnoppen('Bouw', x.pr, 'Nu niet') : m ? `<div class="knoppen twee">${teken('ja', 'Bouw', geld(x.pr))}${tweede('nee', 'Nu niet')}</div>` : tussenstand()}`; }
+    case 'over': return `<h2 ${x.m.length > 64 ? 'class="lang"' : ''}>${esc(x.m)}</h2>${m && samen ? stemKnoppen('Neem over', x.prijs, 'Laat maar', 'Stem mee: willen jullie deze plek zelf?') : m ? `<p>${een ? 'Wil je' : 'Willen jullie'} deze plek zelf hebben?</p><div class="knoppen twee">${teken('ja', 'Neem over', geld(x.prijs))}${tweede('nee', 'Laat maar')}</div>` : `<p>${w} ${een ? 'mag' : 'mogen'} de plek overnemen voor ${f(x.prijs)}.</p>${tussenstand()}`}`;
+    case 'kaart': return `${voor}<div class="kaartkop"><p class="stil">Sneeuwbalkaart voor ${w}</p>${bedrag(x.c)}</div><p class="citaat">${esc(KAART[x.c].t)}</p>${mag ? `<div class="knoppen">${teken('ok', 'Oké')}</div>` : doet('tikt op Oké.')}`;
+    case 'act': return `${voor}<p class="stil">Opdracht voor ${w}, goed voor 200</p><p class="citaat">${esc(OPDRACHT[x.c])}</p>${mag ? `<div class="knoppen twee">${teken('klaar', 'Gedaan')}${tweede('sla', 'Sla over')}</div>` : doet('tikt op Gedaan als het klaar is.')}`;
     case 'jury': return `<h2>Is het ${m ? (een ? 'je' : 'jullie') : w} gelukt?</h2><p class="stil">${esc(OPDRACHT[x.c])}</p>${m || TV || mijn() == null ? `<p>De zaal stemt. ${x.in.length} van de ${R.verwacht(S).length} stemmen binnen.</p>` : `${keus[x.id] != null ? '<p>Je stem is binnen.</p>' : ''}<div class="knoppen oordeel">${[[1, 'Gelukt'], [0, 'Niet gelukt']].map(([v, n]) => `<button data-a="jury" data-v="${v}" aria-pressed="${keus[x.id] === v}" ${keus[x.id] != null ? 'disabled' : ''}>${n}</button>`).join('')}</div>`}`;
     case 'uit': return `<p class="stil">${w}</p>${kaartje}<h2 ${x.m.length > 84 ? 'class="lang"' : ''}>${esc(x.m)}</h2>`;
   }
@@ -212,9 +229,9 @@ function inhoud() {
 }
 function paneel(dwing) {
   const x = S.x, el = $('.pan'); if (!el) return;
-  const key = [x.id, bezig === x.id, keus[x.id], x.k === 'jury' ? x.in.length : '', x.k === 'loop' ? nu() < klaarLoop : '', mijn(), S.pz, baas(), x.t != null ? R.naam(S, x.t) : ''].join();
-  if (key === panKey && !dwing) return; panKey = key;
-  const doe = !S.pz && !TV && x.t === mijn() && x.t != null; el.classList.toggle('jij', doe && (x.k === 'gooi' || x.k === 'ehbo'));
+  const key = [x.id, bezig === x.id, keus[x.id], x.k === 'jury' && (TV || mijn() == null || mijn() === x.t) ? x.in.length : '', x.vrij, R.gooier(S), R.stemt(S), x.k === 'loop' ? nu() < klaarLoop : '', mijn(), S.pz, baas(), x.t != null ? R.naam(S, x.t) : ''].join();
+  if (key === panKey && !dwing) return tellen(); panKey = key;
+  const ons = !S.pz && !TV && x.t === mijn() && x.t != null, doe = ons && R.mag(S, pid); el.classList.toggle('jij', ons && (x.k === 'gooi' || x.k === 'ehbo'));
   if (S.pz) { zet(el, `<h2>Pauze</h2><p>${baas() ? 'Klaar om verder te gaan?' : 'De spelleider zet het spel zo weer aan.'}</p>${baas() && !TV ? '<div class="knoppen"><button class="sign" data-a="verder">Ga verder</button></div>' : ''}`); return; }
   const heeftKlok = !['loop', 'uit', 'start', 'laatste'].includes(x.k), wacht = !doe && (x.k === 'gooi' || x.k === 'ehbo'), h = inhoud();
   zet(el, (heeftKlok ? klokje : '') + h + (wacht || (TV && ['loop', 'laatste', 'koop'].includes(x.k)) ? logboek() : '') + (wacht ? tip() : '') + instap()); klok(el); tikken();
@@ -223,10 +240,10 @@ function paneel(dwing) {
 /* ---------- groepsmoment en uitslag ---------- */
 const MOM = { schat: 'Iedereen schat', bod: 'Veiling', stem: 'De zaal stemt', gevecht: 'Sneeuwballengevecht' };
 const binnenRij = () => {
-  const x = S.x, per = x.k === 'bod' || x.k === 'gevecht', w = R.verwacht(S), t = mijn(), k = keus[x.id], mee = !TV && t != null && S.tm[t];
-  const m = !mee ? '' : k != null ? (x.k === 'stem' || x.k === 'gevecht' ? 'Je keuze is binnen. Je kunt nog wisselen.' : '') : per && !solo(t) && x.in.includes(t) ? (x.k === 'bod' ? 'Je team heeft al geboden. Bied jij ook, dan telt jouw bod.' : 'Je team heeft al gekozen. Kies jij ook, dan telt jouw keuze.') : '';
-  const klaar = u => (per ? x.in.includes(u) : (l => l.length && l.every(([p]) => x.in.includes(p)))(R.leden(S, u).filter(([, p]) => p.on)));
-  return `<div class="binnen">${m ? `<p><b>${m}</b></p>` : ''}<p class="stil">Klaar: ${w.filter(p => x.in.includes(p)).length} van de ${w.length}</p><div class="wie" aria-hidden="true">${orde().map(u => `<span class="${klaar(u) ? 'ja' : ''}">${B.pion(u)}</span>`).join('')}</div></div>`;
+  const x = S.x, w = R.verwacht(S), t = mijn(), k = keus[x.id], mee = !TV && t != null && S.tm[t], ons = mee ? R.stemmers(S, t) : [], n = l => l.filter(p => x.in.includes(p)).length;
+  const m = mee && k != null && (x.k === 'stem' || x.k === 'gevecht') ? 'Je keuze is binnen. Je kunt nog wisselen.' : '';
+  const klaar = u => (l => l.length && n(l) === l.length)(R.stemmers(S, u));
+  return `<div class="binnen">${m ? `<p><b>${m}</b></p>` : ''}<p class="stil">Klaar: ${n(w)} van de ${w.length}${ons.length > 1 ? `, uit jullie team ${n(ons)} van de ${ons.length}` : ''}${x.haast ? '. Nog heel even!' : ''}</p><div class="wie" aria-hidden="true">${orde().map(u => `<span class="${klaar(u) ? 'ja' : ''}">${B.pion(u)}</span>`).join('')}</div></div>`;
 };
 /* Zijn alle teams één speler, dan klinkt 'welk team' raar. */
 const vraagStem = q => (S.vg.every(solo) ? q.replace(/^Welk team/, 'Wie').replace(/^Met welk team/, 'Met wie') : q);
@@ -240,11 +257,11 @@ function moment() {
   }
   if (x.k === 'bod') {
     const c = doe ? S.tm[t].g : 0, v = Math.min(c, keus['w' + id] == null ? Math.min(c, Math.round(VELD[x.i].p / 2 / 10) * 10) : keus['w' + id]);
-    return `${kop}${plekInfo(x.i, doe ? t : null)}<p>Gewone prijs ${VELD[x.i].p}. Iedereen biedt geheim, het hoogste bod wint en betaalt.${doe ? ` ${ww(t, 'Je hebt', 'Jullie hebben')} <b>${f(c)}</b>.` : ''}</p>${doe ? `<div class="onder doe"><p class="waarde">${B.VLOK}<span id="w">${f(v)}</span></p><div class="regel"><button data-a="min" aria-label="Minder">−</button><input type="range" id="sl" min="0" max="${Math.max(10, Math.floor(c / 10) * 10)}" step="10" value="${v}" aria-label="Bod"><button data-a="plus" aria-label="Meer">+</button></div>${binnenRij()}<button class="sign" data-a="bod" ${k === v ? 'disabled' : ''}>${k == null ? (v ? 'Bied' : 'Ik bied niet') : k === v ? (v ? 'Bod is binnen' : 'Je doet niet mee') : 'Wijzig bod'}</button></div>` : binnenRij() + instap()}`;
+    return `${kop}${plekInfo(x.i, doe ? t : null)}<p>Gewone prijs ${VELD[x.i].p}. Iedereen biedt geheim, het hoogste bod wint.${S.vg.every(solo) ? '' : ' Per team telt het middelste bod.'}${doe ? ` ${ww(t, 'Je hebt', 'Jullie hebben')} <b>${f(c)}</b>.` : ''}</p>${doe ? `<div class="onder doe"><p class="waarde">${B.VLOK}<span id="w">${f(v)}</span></p><div class="regel"><button data-a="min" aria-label="Minder">−</button><input type="range" id="sl" min="0" max="${Math.max(10, Math.floor(c / 10) * 10)}" step="10" value="${v}" aria-label="Bod"><button data-a="plus" aria-label="Meer">+</button></div>${binnenRij()}<button class="sign" data-a="bod" ${k === v ? 'disabled' : ''}>${k == null ? (v ? 'Bied' : 'Ik bied niet') : k === v ? (v ? 'Bod is binnen' : 'Je doet niet mee') : 'Wijzig bod'}</button></div>` : binnenRij() + instap()}`;
   }
   const kies = (o, extra = '') => `<div class="keuze">${extra}${o.map(z => `<button data-a="kies" data-z="${z}" aria-pressed="${k === z}">${B.pion(z)}<span>${wie(z)}</span></button>`).join('')}</div>`;
   if (x.k === 'stem') { const q = STEM[x.q]; return `${kop}<h2>${vraagStem(q.q)}</h2><p class="stil">${S.vg.every(solo) ? 'Wie gekozen wordt,' : 'Het gekozen team'} ${q.g > 0 ? 'krijgt' : 'betaalt'} ${Math.abs(q.g)}. Stem je mee met de meerderheid, dan ${t != null && !solo(t) ? 'krijgt je team' : 'krijg je'} 50.</p>${doe ? kies(orde().filter(z => z !== t || S.vg.length < 3)) : ''}<div class="onder">${binnenRij()}${instap()}</div>`; }
-  return `${kop}<h2>Naar wie gooi je?</h2><p class="stil">Raak levert 100 op en kost dat team 50. Duikt het weg, dan betaal jij 50 aan de pot. Zelf wegduiken is veilig.</p>${doe ? kies(orde().filter(z => z !== t), `<button class="duik" data-a="kies" data-z="duik" aria-pressed="${k === 'duik'}">Zelf wegduiken</button>`) : ''}<div class="onder">${binnenRij()}${instap()}</div>`;
+  return `${kop}<h2>Naar wie gooi je?</h2><p class="stil">Raak levert 100 op en kost dat team 50. Duikt het weg, dan ${t != null && !solo(t) ? 'betalen jullie' : 'betaal jij'} 50 aan de pot. Zelf wegduiken is veilig.${S.vg.every(solo) ? '' : ' Per team tellen de meeste stemmen.'}</p>${doe ? kies(orde().filter(z => z !== t), `<button class="duik" data-a="kies" data-z="duik" aria-pressed="${k === 'duik'}">Zelf wegduiken</button>`) : ''}<div class="onder">${binnenRij()}${instap()}</div>`;
 }
 const rij = (t, n, p, win, sub) => `<div class="rij ${win ? 'win' : ''} ${!TV && t === mijn() ? 'ik' : ''}">${B.pion(t)}<div><b>${wie(t)}</b>${sub ? `<small>${sub}</small>` : ''}</div><span class="n">${n}</span>${p === null ? '' : `<span class="p ${p < 0 ? 'min' : ''}">${p ? (p > 0 ? '+' : '−') + f(Math.abs(p)) : ''}</span>`}</div>`;
 function uitslag() {
@@ -276,7 +293,8 @@ function eindstand() {
 /* ---------- alles tekenen ---------- */
 function geluiden() {
   const x = S.x, v = vorig && vorig.x; if (!x || (v && v.id === x.id)) return;
-  if (x.k === 'gooi' || x.k === 'ehbo') { if (x.t === mijn() && !TV && x.ge == null) { SND.beurt(); tril([90, 60, 90]); } else if (TV) SND.beurt(); }
+  if (x.k === 'gooi' || x.k === 'ehbo') { if (x.t === mijn() && !TV && x.ge == null && R.mag(S, pid)) { SND.beurt(); tril([90, 60, 90]); } else if (TV) SND.beurt(); }
+  if (!TV && x.t === mijn() && R.stemt(S)) tril(60);
   if (x.k === 'kaart' || x.k === 'act') SND.kaart(); if (MOM[x.k]) { SND.moment(); if (!TV) tril(120); }
   if (x.k === 'uit') { if (x.ehbo) SND.val(); else if (x.kocht) SND.kassa(); else if (x.h) SND.huur(); } if (x.k === 'over') SND.huur(); if (x.k === 'uitslag') SND.kassa(); if (x.k === 'einde') SND.win();
 }
@@ -289,8 +307,8 @@ function wissel(s, d) {
 }
 /* Er is iets nieuws: moet jij nu iets doen, dan gaat een open blad met uitleg dicht. Bij een vraag of het menu komt er een balk boven. */
 function aanZet(x) {
-  const t = mijn(), beurt = t != null && x.t === t && (x.k === 'gooi' || x.k === 'ehbo') && x.ge == null, doe = !TV && t != null && (beurt || MOM[x.k] || (x.k === 'jury' && x.t !== t));
-  const wat = beurt ? ww(t, 'Jij bent aan de beurt', 'Jullie zijn aan de beurt') : MOM[x.k] || (x.k === 'jury' ? 'De zaal stemt' : '');
+  const t = mijn(), beurt = t != null && x.t === t && (x.k === 'gooi' || x.k === 'ehbo') && x.ge == null && R.mag(S, pid), stem = x.t === t && R.stemt(S), doe = !TV && t != null && (beurt || stem || MOM[x.k] || (x.k === 'jury' && x.t !== t));
+  const wat = beurt ? (R.gooier(S) === pid ? 'Jij gooit voor je team' : ww(t, 'Jij bent aan de beurt', 'Jullie zijn aan de beurt')) : stem ? 'Je team stemt, doe mee' : MOM[x.k] || (x.k === 'jury' ? 'De zaal stemt' : '');
   zeg(doe ? wat : x.k === 'uit' ? `${R.naam(S, x.t)}: ${x.m}` : x.k === 'gooi' && x.ge == null ? `${R.naam(S, x.t)} ${ww(x.t, 'is', 'zijn')} aan de beurt` : MOM[x.k] || '');
   if (blad.hidden) return; const soort = blad.dataset.b; if (soort === 'bouw' || (doe && soort === 'info')) return sluit();
   const oud = blad.querySelector('.beurtbalk'); if (oud) oud.remove(); if (doe) blad.firstElementChild.insertAdjacentHTML('afterbegin', `<button class="beurtbalk" data-a="sluit">${wat}</button>`);
@@ -320,8 +338,8 @@ function toonBlad(h, b = 'vraag', vers = null) {
 }
 function sluit() { if (blad.hidden) return; blad.hidden = true; blad.innerHTML = ''; bladUit = null; app.inert = false; if (wachter) { const w = wachter; wachter = null; w.destroy(); } const e = terugNaar && app.querySelector(terugNaar); if (e) e.focus({ preventScroll: true }); }
 function bladVers() { if (blad.hidden || !bladUit) return; const d = blad.firstElementChild, y = d.scrollTop, k = d.querySelector('.beurtbalk'); const t = document.createElement('div'); t.innerHTML = bladHtml(bladUit()); zet(d, (k ? k.outerHTML : '') + t.firstElementChild.innerHTML); d.scrollTop = y; }
-const UITLEG = `<h2>Zo werkt het</h2><ul><li>Gooi, loop over de pistekaart en koop de plek waar je landt.</li><li>Is de plek van een ander, dan betaal je huur.</li><li>Na elke ronde doet iedereen tegelijk mee: schatten, stemmen, bieden of sneeuwballen gooien.</li><li>Wie aan het eind het meeste geld en bezit heeft, wint.</li></ul>
-  <details><summary>Meer regels</summary><ul><li>Voor je gooit mag je één hut of hotel bouwen. Dat levert meer huur op. Heb je alle pistes van een kleur, dan is de huur dubbel.</li><li>Heb je huur betaald, dan mag je de plek overnemen voor twee keer de waarde. Staat er een hotel, dan kan dat niet.</li><li>Langs het Dalstation krijg je 200. Gooi je dubbel, dan krijg je 50.</li><li>Boetes gaan in de pot. Wie op het Zonneterras landt, krijgt alles.</li><li>Heb je te weinig geld, dan gaan je goedkoopste plekken terug naar de bank. Je ligt er nooit uit.</li><li>In de laatste ronde telt alle huur dubbel.</li></ul></details>
+const UITLEG = `<h2>Zo werkt het</h2><ul><li>Gooi, loop over de pistekaart en koop de plek waar je landt.</li><li>Is de plek van een ander, dan betaal je huur.</li><li>Met meer mensen in een team gooit elke beurt iemand anders. Over kopen stemmen jullie samen.</li><li>Na elke ronde doet iedereen tegelijk mee: schatten, stemmen, bieden of sneeuwballen gooien.</li><li>Wie aan het eind het meeste geld en bezit heeft, wint.</li></ul>
+  <details><summary>Meer regels</summary><ul><li>Voor je gooit mag je één hut of hotel bouwen. Dat levert meer huur op. Heb je alle pistes van een kleur, dan is de huur dubbel.</li><li>Heb je huur betaald, dan mag je de plek overnemen voor twee keer de waarde. Staat er een hotel, dan kan dat niet.</li><li>Langs het Dalstation krijg je 200. Gooi je dubbel, dan krijg je 50.</li><li>Boetes gaan in de pot. Wie op het Zonneterras landt, krijgt alles.</li><li>Heb je te weinig geld, dan gaan je goedkoopste plekken terug naar de bank. Je ligt er nooit uit.</li><li>Stemt je team gelijk, dan beslist wie gegooid heeft. Op de veiling telt het middelste bod van je team, bij de sneeuwballen de meeste stemmen.</li><li>In de laatste ronde telt alle huur dubbel.</li></ul></details>
   <p class="stil">Namen en keuzes lopen via openbare berichtenservers en verdwijnen binnen een dag. Een voornaam is genoeg.</p>`;
 function menu() {
   const b = baas(); toonBlad(`<div class="lobkop"><div><p class="stil">Kamercode</p><p class="code" style="color:var(--nacht);font-size:64px">${esc(code)}</p></div><div class="qr">${qr(link())}</div></div><div class="menulijst">
@@ -356,11 +374,12 @@ document.addEventListener('click', e => {
   }
   if (!x || S.f !== 'spel') return;
   switch (a) {
-    case 'gooi': case 'uitkopen': case 'ja': case 'nee': case 'ok': case 'klaar': case 'sla': return actie({ a }); case 'bouwlijst': return bouwBlad(); case 'bouw': sluit(); return actie({ a, i: +b.dataset.i });
+    case 'ja': case 'nee': if (R.stemt(S)) { keus[x.id] = a; stuur({ a }, () => (S.x[a] || []).includes(pid)); tril(30); return paneel(true); } return actie({ a });
+    case 'gooi': case 'uitkopen': case 'ok': case 'klaar': case 'sla': return actie({ a }); case 'bouwlijst': return bouwBlad(); case 'bouw': sluit(); return actie({ a, i: +b.dataset.i });
     case 'jury': keus[x.id] = +b.dataset.v; stuur({ a, v: +b.dataset.v }, () => S.x.in.includes(pid)); return paneel(true);
     case 'min': case 'plus': { if (gehouden) { gehouden = false; return; } const sl = document.getElementById('sl'); return schuif(+sl.value + (a === 'plus' ? 1 : -1) * +sl.step); }
-    case 'schat': case 'bod': { const v = +document.getElementById('sl').value, n = a === 'bod' ? Math.min(v, S.tm[mijn()].g) : v; keus[x.id] = keus['w' + x.id] = n; stuur({ a, n }, () => S.x.in.includes(a === 'bod' ? mijn() : pid)); tril(30); return groot(); }
-    case 'kies': { const z = b.dataset.z === 'duik' ? 'duik' : +b.dataset.z; keus[x.id] = z; stuur(x.k === 'stem' ? { a: 'stem', t: z } : { a: 'gev', z }, () => S.x.in.includes(x.k === 'stem' ? pid : mijn())); tril(30); return groot(); }
+    case 'schat': case 'bod': { const v = +document.getElementById('sl').value, n = a === 'bod' ? Math.min(v, S.tm[mijn()].g) : v; keus[x.id] = keus['w' + x.id] = n; stuur({ a, n }, () => S.x.in.includes(pid)); tril(30); return groot(); }
+    case 'kies': { const z = b.dataset.z === 'duik' ? 'duik' : +b.dataset.z; keus[x.id] = z; stuur(x.k === 'stem' ? { a: 'stem', t: z } : { a: 'gev', z }, () => S.x.in.includes(pid)); tril(30); return groot(); }
   }
 });
 /* min en plus ingedrukt houden: steeds sneller */

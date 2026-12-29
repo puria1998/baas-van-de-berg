@@ -3,7 +3,7 @@
 (function (g) {
 'use strict';
 const SERVERS = g.BVDB_SERVERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
-const PRE = 'baasvandeberg/v2/', DODE = g.BVDB_DOOD || 13000;
+const PRE = 'baasvandeberg/v3/', DODE = g.BVDB_DOOD || 13000;
 const rid = () => Math.random().toString(36).slice(2, 10);
 const MIJ = rid(); // per keer laden uniek: twee tabbladen van dezelfde speler zijn zo twee verschillende banken
 const N = { echo: 0, echo1: 0, peil: 0, cs: [], code: null, bank: false, e: 0, h: null, n: -1, S: null, G: null, laatst: 0, gezien: new Set(), hier: {}, einde: 0, pauze: 0, stil: 0, vorig: Date.now(), wissel: () => {}, stand: () => {}, ik: null, tv: false };
@@ -42,8 +42,9 @@ const tel = () => { const S = N.S; if (S.f === 'spel' && !S.pz && N.fase) { S.ms
 function om() { if (!N.bank || stil()) return; tel(); try { g.REGELS.tijd(N.S, N.G); } catch (e) { console.error(e); N.G = g.REGELS.geheim(); try { g.REGELS.volgende(N.S); } catch (f) { console.error(f); g.REGELS.beurt(N.S); } } zetKlok(); stuur(); }
 /* de bank voert een wijziging uit; f geeft false als er niets veranderde */
 function voer(f) {
-  if (!N.bank) return false; const S = N.S, id = S.x && S.x.id, ff = S.f; const r = f(S, N.G); if (r === false) return false;
+  if (!N.bank) return false; const S = N.S, id = S.x && S.x.id, ff = S.f, haast = S.x && S.x.haast; const r = f(S, N.G); if (r === false) return false;
   if ((S.x && S.x.id) !== id || S.f !== ff) { if (ff !== 'spel') N.fase = nu(); tel(); zetKlok(); }
+  else if (S.f === 'spel' && !S.pz && S.x.haast && !haast && rest() > 9000) { tel(); S.dl = 9000; zetKlok(); } // bijna iedereen is klaar: nog negen tellen
   stuur(); return true;
 }
 function pauze(p) { if (!N.bank || N.S.f !== 'spel' || N.S.pz === p) return; if (p) { tel(); N.S.dl = rest(); N.S.pz = true; clearTimeout(klok); } else { N.S.pz = false; zetKlok(); } stuur(); }
@@ -62,7 +63,7 @@ function commando(d) {
 function beheer(d) { // de spelleider
   const S = N.S, R = g.REGELS;
   switch (d.d) {
-    case 'cfg': return void voer(s => { if (s.f !== 'lobby') return false; if ([20, 30, 45].includes(d.cfg.min)) s.cfg.min = d.cfg.min; if (typeof d.cfg.act === 'boolean') s.cfg.act = d.cfg.act; });
+    case 'cfg': return void voer(s => { if (s.f !== 'lobby') return false; if (R.DUUR.includes(d.cfg.min)) s.cfg.min = d.cfg.min; if (typeof d.cfg.act === 'boolean') s.cfg.act = d.cfg.act; });
     case 'start': return void voer((s, G) => { if (s.f !== 'lobby' || R.begin(s) === false) return false; Object.assign(G, R.geheim()); });
     case 'pauze': return pauze(true); case 'verder': return pauze(false);
     case 'volgende': if (S.f === 'spel' && !S.pz && S.x && S.x.id === d.x) om(); return;
@@ -84,7 +85,8 @@ function bericht(t, d) {
   }
   if (!Number.isSafeInteger(d.e) || d.e < 0 || d.e > N.e + 1000 || typeof d.h !== 'string' || !Number.isSafeInteger(d.n)) return;
   if (k[1] === 's' && !(Number.isFinite(d.d) && g.REGELS.geldig(d.S) && d.S.code === N.code)) return;
-  if (N.bank) { if (d.h === N.h || !beter(d)) return; N.bank = false; N.moetHervat = 0; clearTimeout(klok); }
+  if (N.bank) { if (d.h === N.h || (k[1] === 's' && d.h === N.oud && d.e === N.e) || !beter(d)) return; // N.oud: het bewaarde bericht van onszelf, van voor het verversen
+    N.bank = false; N.moetHervat = 0; clearTimeout(klok); }
   if (k[1] === 'h') { if (d.e === N.e && d.h === N.h) { if (d.weg) { N.laatst = nu() - DODE; N.wees = true; return; } gehoord(); if (d.n > N.n) zeg({ a: 'vraag' }); } else if (beter(d)) { gehoord(); zeg({ a: 'vraag' }); } return; }
   if (k[1] !== 's' || !(beter(d) || (d.e === N.e && d.h === N.h && d.n > N.n) || !N.h)) return;
   N.e = d.e; N.h = d.h; N.n = d.n; N.S = d.S; gehoord(); N.einde = nu() + d.d;
@@ -103,6 +105,7 @@ function tik() {
     if (nu() - N.echo > 9000) { if (!N.moetHervat) { clearTimeout(klok); tel(); N.S.dl = Math.max(4000, rest()); N.moetHervat = 1; } N.stil = nu() + 3000; } // geen bereik: het spel staat stil, en straks eerst luisteren
     if (stil()) return; if (N.moetHervat) { const vers = N.moetHervat === 2; N.moetHervat = 0; N.e++; N.h = ikBank(); N.fase = 0; Object.keys(N.S.sp).concat(N.S.tv || []).forEach(p => { if (N.S.tv && N.S.tv.includes(p) || N.S.sp[p].on) N.hier[p] = nu(); }); if (vers) g.REGELS.hervat(N.S); else N.S.dl = Math.max(N.S.dl, 6000); zetKlok(); stuur(); } // 2: na verversen zijn de geheime keuzes weg
     if (N.S.f === 'spel' && !N.S.pz && nu() > N.einde + 1500) om();
+    if (!N.S.pz && nu() - N.fase > g.REGELS.geduld(N.S)) voer(s => { s.x.vrij = 1; }); // de gooier reageert niet: nu mag het hele team
     if (!(N.t = (N.t || 0) + 1) || N.t % 3 === 0) pub('h', { e: N.e, h: N.h, n: N.n });
     N.hier[N.ik] = nu(); let w = false;
     Object.entries(N.S.sp).forEach(([p, o]) => { const on = nu() - (N.hier[p] || 0) < 22000; if (o.on !== on) { o.on = on; w = true; } });
@@ -133,7 +136,7 @@ function binnen(code) { N.code = code; N.S = null; N.bank = false; N.e = 0; N.h 
 function wordBank(S, e, n) { N.S = S; N.G = g.REGELS.geheim(); N.bank = true; N.e = e; N.n = n; N.h = ikBank(); N.echo = nu(); N.hier = {}; Object.keys(S.sp).forEach(p => { N.hier[p] = S.sp[p].on ? nu() : 0; }); }
 function maak(code, S) { binnen(code); wordBank(S, 1, 0); stuur(); }
 function terug(code) { // na verversen van de pagina: was ik de bank?
-  try { const b = JSON.parse(localStorage.getItem('bvdb-bank')); if (b && b.code === code && b.S.v === 2 && speler(b.h) === N.ik && nu() - b.t < 6 * 3600000) { binnen(code); wordBank(b.S, b.e, b.n + 5); N.stil = nu() + 3500; N.moetHervat = 2; if (!N.S.pz) N.S.dl = Math.max(5000, b.S.dl); return true; } } catch (e) {} return false;
+  try { const b = JSON.parse(localStorage.getItem('bvdb-bank')); if (b && b.code === code && b.S.v === 3 && speler(b.h) === N.ik && nu() - b.t < 6 * 3600000) { binnen(code); wordBank(b.S, b.e, b.n + 5); N.oud = b.h; N.stil = nu() + 3500; N.moetHervat = 2; if (!N.S.pz) N.S.dl = Math.max(5000, b.S.dl); return true; } } catch (e) {} return false;
 }
 function uit() { if (N.code) { if (N.bank && !stil()) { const s = N.S; if (s.sp[N.ik]) { if (s.f === 'lobby') delete s.sp[N.ik]; else s.sp[N.ik].on = false; } if (s.tv) s.tv = s.tv.filter(p => p !== N.ik); N.n++; pub('s', { e: N.e, h: N.h, n: N.n, d: rest(), S: N.S }, true); pub('h', { e: N.e, h: N.h, n: N.n, weg: 1 }); try { localStorage.removeItem('bvdb-bank'); } catch (e) {} } else if (!N.bank) zeg({ a: 'weg' }); N.cs.forEach(c => { try { c.unsubscribe([PRE + N.code + '/s', PRE + N.code + '/h', PRE + N.code + '/c']); } catch (e) {} }); } clearTimeout(klok); N.code = null; N.S = null; N.bank = false; N.h = null; }
 g.NET = Object.assign(N, { verbind, zeg, voer, pauze, stuur, maak, binnen, terug, vrij, uit, aan, rid, volgende: om, PRE, stilstand: () => N.bank && nu() - N.echo > 9000, lokaal: d => { if (N.bank) { if (stil()) return; try { commando({ p: N.ik, u: rid(), ...d }); } catch (e) { console.error(e); } } else zeg(d); } });

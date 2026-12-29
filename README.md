@@ -6,7 +6,8 @@ Bordspel voor een groep op wintersport. Iedereen speelt op zijn eigen telefoon, 
 
 - 2 tot 8 teams, van 7 vrienden tot een hele zaal. Kies je hetzelfde team, dan spelen jullie samen.
 - Groot scherm: open de link op een tv of laptop, kies *Groot scherm* en vul de kamercode in.
-- Duur: 20, 30 of 45 minuten.
+- Duur: 10, 15, 20, 30 of 45 minuten.
+- Samen in een team: elke beurt gooit iemand anders. Over kopen, overnemen en bouwen op je eigen plek stemt het team, hooguit tien tellen. Bij gelijke stand beslist wie gegooid heeft. Bij de sneeuwballen tellen de meeste stemmen, op de veiling het middelste bod.
 
 ## Bestanden
 

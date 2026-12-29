@@ -4,19 +4,21 @@
 'use strict';
 const { VELD, PION, KAART, OPDRACHT, VRAAG, STEM, GROEP } = g.INHOUD;
 const START = 1000, LOON = 200, N = VELD.length, EHBO = VELD.findIndex(v => v.s === 'e'), MAXT = 8;
+const DUUR = [10, 15, 20, 30, 45]; // minuten waaruit de spelleider kiest
 const PLEK = VELD.map((v, i) => (v.p ? i : -1)).filter(i => i >= 0);
 const rnd = n => Math.floor(Math.random() * n);
 const schud = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const rond = (x, op = 10) => Math.round(x / op) * op;
 
 function nieuw(code) {
-  return { v: 2, code, gemaakt: Date.now(), f: 'lobby', cfg: { min: 30, act: true }, sp: {}, tm: {}, vg: [], b: 0, r: 0, ms: 0, ez: {}, lv: {}, pot: 100, xi: 0, x: null, dl: 0, log: [], pz: false, laatste: false };
+  return { v: 3, code, gemaakt: Date.now(), f: 'lobby', cfg: { min: 30, act: true }, sp: {}, tm: {}, vg: [], b: 0, r: 0, ms: 0, ez: {}, lv: {}, pot: 100, xi: 0, x: null, dl: 0, log: [], pz: false, laatste: false };
 }
 const geheim = () => ({ num: {}, bod: {}, stem: {}, gev: {} });
 
 /* ---------- opvragen ---------- */
 const leden = (S, t) => Object.entries(S.sp).filter(([, p]) => p.t === t);
 const online = (S, t) => leden(S, t).some(([, p]) => p.on);
+const stemmers = (S, t) => leden(S, t).filter(([, p]) => p.on).map(([id]) => id); // wie er nu van dit team bij is
 const naam = (S, t) => { const l = leden(S, t); return l.length === 1 ? l[0][1].n : PION[t].n; };
 const plekken = (S, t) => PLEK.filter(i => S.ez[i] === t);
 const setje = (S, i) => { const o = S.ez[i], gr = VELD[i].g; return o != null && gr !== 'lift' && PLEK.filter(j => VELD[j].g === gr).every(j => S.ez[j] === o); };
@@ -36,6 +38,28 @@ const huidig = S => S.vg[S.b];
 const isTeam = t => Number.isInteger(t) && t >= 0 && t < PION.length;
 /* De spelleider is wie de kamer maakte. Is die er niet, dan op elk toestel dezelfde vervanger; komt de maker terug, dan krijgt die het weer. */
 const leider = S => (S.sp[S.baas] && S.sp[S.baas].on ? S.baas : Object.keys(S.sp).filter(p => S.sp[p].on).sort()[0] || S.baas);
+
+/* ---------- samen in een team ---------- */
+/* Elke beurt gooit iemand anders: wie het langst niet geweest is. */
+const volgendeGooier = (S, t) => stemmers(S, t).sort((a, b) => (S.sp[a].w || 0) - (S.sp[b].w || 0))[0] || null;
+/* Wie heeft deze beurt de knoppen? Niemand in het bijzonder als er maar één speler is, of als de gooier net wegviel. */
+const gooier = S => { const p = S.sp[S.gw], t = S.x && S.x.t; return p && p.on && p.t === t && stemmers(S, t).length > 1 ? S.gw : null; };
+const mag = (S, pid) => { const g = gooier(S); return !g || g === pid || !!S.x.vrij; };
+/* Hoe lang wachten we op de gooier voordat het hele team mag? */
+const geduld = S => (S.f === 'spel' && S.x && !S.x.vrij && ['gooi', 'ehbo', 'kaart', 'act'].includes(S.x.k) && gooier(S) ? (S.x.k === 'act' ? 25000 : 8000) : Infinity);
+const VRAAGT = ['koop', 'thuis', 'over']; // hier zegt het team ja of nee
+const stemt = S => !!S.x && VRAAGT.includes(S.x.k) && stemmers(S, S.x.t).length > 1;
+/* Staat de uitslag vast? true of false, of null als het nog kan omslaan. Bij gelijke stand beslist de gooier. om: de tijd is om. */
+function besluit(S, om) {
+  const x = S.x, l = stemmers(S, x.t), tel = a => (a || []).filter(p => l.includes(p)).length, ja = tel(x.ja), nee = tel(x.nee), open = om ? 0 : l.length - ja - nee, g = l.includes(S.gw) ? S.gw : null;
+  if (ja > nee + open || (ja === nee + open && g && (x.ja || []).includes(g))) return true;
+  if (nee > ja + open || (nee === ja + open && g && (x.nee || []).includes(g))) return false;
+  return open ? null : false;
+}
+/* Wat het team koos: de meeste stemmen, bij gelijke stand geloot. Bij bieden het middelste bod, zodat één grapjas de kas niet leegtrekt. */
+const meeste = l => { const c = new Map(); l.forEach(z => c.set(z, (c.get(z) || 0) + 1)); const h = Math.max(...c.values()); return schud([...c.keys()].filter(z => c.get(z) === h))[0]; };
+const middelste = l => { l = l.slice().sort((a, b) => a - b); const m = l.length >> 1; return l.length % 2 ? l[m] : rond((l[m - 1] + l[m]) / 2); };
+const keuzes = (S, t, bak) => leden(S, t).map(([p]) => bak[p]).filter(z => z !== undefined);
 
 /* ---------- hulpjes ---------- */
 function log(S, t, m) { S.log.push({ t, m }); if (S.log.length > 12) S.log.shift(); }
@@ -68,13 +92,13 @@ function erbij(S, pid, n, t) {
       else { S.tm[t] = team(); S.vg.push(t); const i = schud(PLEK.filter(j => S.ez[j] == null && VELD[j].p <= 240))[0]; if (i != null) S.ez[i] = t; }
     }
   }
-  S.sp[pid] = { n, t, on: true };
+  const w = S.sp[pid] && S.sp[pid].w; S.sp[pid] = { n, t, on: true, ...(w ? { w } : {}) };
 }
 const team = () => ({ g: START, pos: 0, ehbo: 0, pas: 0, st: {} });
 function begin(S) {
   const tt = PION.map((_, i) => i).filter(t => online(S, t)); // alleen teams waarvan er iemand is
   if (tt.length < 2) return false;
-  Object.values(S.sp).forEach(p => { if (!tt.includes(p.t)) p.t = null; });
+  Object.values(S.sp).forEach(p => { if (!tt.includes(p.t)) p.t = null; delete p.w; });
   S.f = 'spel'; S.vg = schud(tt); S.tm = {}; S.ez = {}; S.lv = {}; S.pot = 100; S.log = []; S.r = 1; S.b = 0; S.ms = 0; S.laatste = false; S.pz = false;
   const uit = schud(PLEK.filter(i => VELD[i].p <= 240));
   S.vg.forEach((t, i) => { S.tm[t] = team(); S.ez[uit[i]] = t; });
@@ -87,6 +111,7 @@ const trek = (S, k, bron) => { if (!S[k].length) S[k] = schud(bron.map((_, i) =>
 /* ---------- beurt ---------- */
 function beurt(S) {
   const t = huidig(S), T = S.tm[t], ms = online(S, t) ? 30000 : 2500;
+  S.gw = volgendeGooier(S, t); if (S.gw) S.sp[S.gw].w = S.r;
   if (T.ehbo) fase(S, 'ehbo', ms, { t }); else fase(S, 'gooi', ms, { t });
 }
 function volgende(S) {
@@ -126,7 +151,7 @@ function uit(S, m, d = {}) { const t = huidig(S); log(S, t, m); fase(S, 'uit', M
 function land(S) {
   const t = huidig(S), T = S.tm[t], i = T.pos, v = VELD[i], voor = S.x && S.x.rondje ? `Langs het Dalstation: ${LOON} erbij. ` : '';
   if (S.x && S.x.rondje) { T.g += LOON; stat(S, t, 'rondjes'); }
-  const zeg = (m, d) => uit(S, voor + m, d), ms = online(S, t) ? 28000 : 1500;
+  const zeg = (m, d) => uit(S, voor + m, d), ms = [1500, 28000][stemmers(S, t).length] || 10000; // een stemming duurt hooguit tien tellen
   if (v.p) {
     const o = S.ez[i];
     if (o == null) {
@@ -206,7 +231,7 @@ function uitslag(S, G) {
     r.forEach(o => { const pl = r.filter(z => z.d < o.d - 1e-9).length; o.win = pl === 0 ? 200 : pl === 1 && r.length > 3 ? 100 : 0; if (o.win) S.tm[o.t].g += o.win; if (pl === 0) { stat(S, o.t, 'schat'); if (o.d < 1e-9) { o.win += 100; S.tm[o.t].g += 100; } } o.d = Math.round(o.d * 10) / 10; });
     d.q = x.q; d.r = r;
   } else if (x.k === 'bod') {
-    const r = S.vg.filter(t => G.bod[t] && G.bod[t].n > 0).map(t => ({ t, n: Math.min(G.bod[t].n, S.tm[t].g), at: G.bod[t].at })).sort((p, q) => q.n - p.n || p.at - q.at);
+    const r = S.vg.map(t => ({ t, l: keuzes(S, t, G.bod) })).filter(o => o.l.length).map(({ t, l }) => ({ t, n: Math.min(middelste(l.map(o => o.n)), S.tm[t].g), at: Math.max(...l.map(o => o.at)) })).filter(o => o.n > 0).sort((p, q) => q.n - p.n || p.at - q.at);
     d.i = x.i; d.r = r.map(({ t, n }) => ({ t, n }));
     if (r.length) { const w = r[0]; S.tm[w.t].g -= w.n; S.ez[x.i] = w.t; stat(S, w.t, 'geboden'); log(S, w.t, `${VELD[x.i].n} gekocht op de veiling voor ${w.n}.`); }
   } else if (x.k === 'stem') {
@@ -216,15 +241,15 @@ function uitslag(S, G) {
     d.mee = S.vg.filter(t => leden(S, t).some(([p]) => top.includes(G.stem[p]))); d.mee.forEach(t => { S.tm[t].g += 50; });
     d.q = x.q; d.r = r; d.top = top;
   } else {
-    d.r = []; const saldo = {}; S.vg.forEach(t => { saldo[t] = 0; });
+    d.r = []; const saldo = {}, gev = {}; S.vg.forEach(t => { saldo[t] = 0; const l = keuzes(S, t, G.gev); if (l.length) gev[t] = meeste(l); });
     S.vg.forEach(t => {
-      const z = G.gev[t]; if (z == null || z === 'duik' || !S.tm[z]) return;
+      const z = gev[t]; if (z == null || z === 'duik' || !S.tm[z]) return;
       // raak: 100, de helft van het team en de helft van de bank. Mis: 50 naar de pot. Zo is gooien ongeveer even slim als duiken
-      const mis = G.gev[z] === 'duik', r = mis ? betaal(S, t, 'pot', 50) : betaal(S, z, t, 50);
+      const mis = gev[z] === 'duik', r = mis ? betaal(S, t, 'pot', 50) : betaal(S, z, t, 50);
       if (mis) saldo[t] -= r.echt; else { S.tm[t].g += 50; saldo[t] += r.echt + 50; saldo[z] -= r.echt; stat(S, t, 'raak'); }
       d.r.push({ t, z, mis });
     });
-    d.duik = S.vg.filter(t => G.gev[t] === 'duik'); d.saldo = saldo;
+    d.duik = S.vg.filter(t => gev[t] === 'duik'); d.saldo = saldo;
   }
   Object.assign(G, geheim());
   fase(S, 'uitslag', 14000, d);
@@ -253,34 +278,41 @@ function einde(S) {
 }
 
 /* ---------- wat een telefoon mag doen ---------- */
+/* Ja of nee op kopen, bouwen of overnemen. Geeft false als het niet kan. */
+function kies(S, ja, om = '') {
+  const x = S.x, t = x.t, T = S.tm[t], i = x.i, v = VELD[i];
+  if (x.k === 'koop') { if (!ja) { uit(S, `${om}${v.n} blijft nog even vrij.`, { i }); return true; } if (T.g < v.p) return false; T.g -= v.p; S.ez[i] = t; stat(S, t, 'gekocht'); uit(S, `${v.n} gekocht voor ${v.p}.${setje(S, i) ? ` ${GROEP[v.g].n} compleet: dubbele huur!` : ''}`, { i, kocht: 1 }); return true; }
+  if (x.k === 'thuis') { if (!ja) { uit(S, `${om}Thuis op ${v.n}. Niets verbouwd.`, { i }); return true; } if (T.g < x.pr) return false; T.g -= x.pr; S.lv[i] = niveau(S, i) + 1; stat(S, t, 'gebouwd'); uit(S, `${v.n} heeft nu een ${S.lv[i] > 1 ? 'hotel' : 'hut'}, voor de halve prijs.`, { i }); return true; }
+  if (x.k === 'over') { if (!ja) { uit(S, `${om}${v.n} blijft van ${naam(S, x.o)}.`, { i }); return true; } if (T.g < x.prijs) return false; T.g -= x.prijs; S.tm[x.o].g += x.prijs; S.ez[i] = t; stat(S, t, 'over'); uit(S, `${v.n} overgenomen van ${naam(S, x.o)} voor ${x.prijs}.`, { i, kocht: 1 }); return true; }
+  return false;
+}
 function doe(S, G, pid, c) {
   const p = S.sp[pid], x = S.x; if (!p || S.f !== 'spel' || !x || S.pz || c.x !== x.id) return false;
   const t = p.t, T = S.tm[t]; if (t == null || !T) return false;
-  const beurtMijn = x.t === t;
+  const beurtMijn = x.t === t, knop = beurtMijn && mag(S, pid);
   switch (c.a) {
-    case 'gooi': if (!beurtMijn || (x.k !== 'gooi' && x.k !== 'ehbo')) return false; gooi(S, x.k === 'ehbo'); return true;
-    case 'uitkopen': if (!beurtMijn || x.k !== 'ehbo' || T.g < 50) return false; betaal(S, t, 'pot', 50); T.ehbo = 0; log(S, t, '50 betaald en weer op pad.'); fase(S, 'gooi', 30000, { t }); return true;
+    case 'gooi': if (!knop || (x.k !== 'gooi' && x.k !== 'ehbo')) return false; gooi(S, x.k === 'ehbo'); return true;
+    case 'uitkopen': if (!knop || x.k !== 'ehbo' || T.g < 50) return false; betaal(S, t, 'pot', 50); T.ehbo = 0; log(S, t, '50 betaald en weer op pad.'); fase(S, 'gooi', 30000, { t }); return true;
     case 'bouw': {
-      const i = c.i; if (!beurtMijn || x.k !== 'gooi' || x.ge || S.ez[i] !== t || !kanBouwen(S, t).includes(i)) return false;
+      const i = c.i; if (!knop || x.k !== 'gooi' || x.ge || S.ez[i] !== t || !kanBouwen(S, t).includes(i)) return false;
       const k = bouwprijs(i, niveau(S, i)); if (T.g < k) return false;
       T.g -= k; S.lv[i] = niveau(S, i) + 1; stat(S, t, 'gebouwd'); log(S, t, `${S.lv[i] > 1 ? 'Hotel' : 'Hut'} gebouwd op ${VELD[i].n}.`);
       fase(S, 'gooi', 25000, { t, ge: i }); return true;
     }
     case 'ja': case 'nee': {
-      if (!beurtMijn) return false; const ja = c.a === 'ja', i = x.i, v = VELD[i];
-      if (x.k === 'koop') { if (!ja) { uit(S, `${v.n} blijft nog even vrij.`, { i }); return true; } if (T.g < v.p) return false; T.g -= v.p; S.ez[i] = t; stat(S, t, 'gekocht'); uit(S, `${v.n} gekocht voor ${v.p}.${setje(S, i) ? ` ${GROEP[v.g].n} compleet: dubbele huur!` : ''}`, { i, kocht: 1 }); return true; }
-      if (x.k === 'thuis') { if (!ja) { uit(S, `Thuis op ${v.n}. Niets verbouwd.`, { i }); return true; } if (T.g < x.pr) return false; T.g -= x.pr; S.lv[i] = niveau(S, i) + 1; stat(S, t, 'gebouwd'); uit(S, `${v.n} heeft nu een ${S.lv[i] > 1 ? 'hotel' : 'hut'}, voor de halve prijs.`, { i }); return true; }
-      if (x.k === 'over') { if (!ja) { uit(S, `${v.n} blijft van ${naam(S, x.o)}.`, { i }); return true; } if (T.g < x.prijs) return false; T.g -= x.prijs; S.tm[x.o].g += x.prijs; S.ez[i] = t; stat(S, t, 'over'); uit(S, `${v.n} overgenomen van ${naam(S, x.o)} voor ${x.prijs}.`, { i, kocht: 1 }); return true; }
-      return false;
+      if (!beurtMijn || !VRAAGT.includes(x.k)) return false; if (!stemt(S)) return kies(S, c.a === 'ja');
+      if ((x[c.a] || []).includes(pid)) return false; const al = l => (l || []).filter(q => q !== pid);
+      x.ja = al(x.ja); x.nee = al(x.nee); x[c.a].push(pid); const b = besluit(S);
+      return b == null || (b && kies(S, true)) || kies(S, false);
     }
-    case 'ok': if (!beurtMijn || x.k !== 'kaart') return false; kaart(S); return true;
-    case 'klaar': if (!beurtMijn || x.k !== 'act') return false; Object.assign(G, geheim()); fase(S, 'jury', 20000, { t, c: x.c, in: [] }); return true;
-    case 'sla': if (!beurtMijn || x.k !== 'act') return false; uit(S, 'De opdracht gaat niet door. Volgende keer beter.'); return true;
+    case 'ok': if (!knop || x.k !== 'kaart') return false; kaart(S); return true;
+    case 'klaar': if (!knop || x.k !== 'act') return false; Object.assign(G, geheim()); fase(S, 'jury', 20000, { t, c: x.c, in: [] }); return true;
+    case 'sla': if (!knop || x.k !== 'act') return false; uit(S, 'De opdracht gaat niet door. Volgende keer beter.'); return true;
     case 'jury': if (x.k !== 'jury' || beurtMijn) return false; G.stem[pid] = c.v ? 1 : 0; return inTik(S, G, pid);
     case 'schat': if (x.k !== 'schat' || !Number.isFinite(c.n)) return false; { const q = VRAAG[x.q]; G.num[pid] = Math.min(q.h, Math.max(q.l, c.n)); } return inTik(S, G, pid);
     case 'stem': if (x.k !== 'stem' || !S.vg.includes(c.t) || (c.t === t && S.vg.length > 2)) return false; G.stem[pid] = c.t; return inTik(S, G, pid);
-    case 'bod': if (x.k !== 'bod' || !Number.isFinite(c.n)) return false; G.bod[t] = { n: Math.min(T.g, Math.max(0, Math.round(c.n))), at: Date.now() }; return inTik(S, G, t);
-    case 'gev': if (x.k !== 'gevecht' || !(c.z === 'duik' || (S.vg.includes(c.z) && c.z !== t))) return false; G.gev[t] = c.z; return inTik(S, G, t);
+    case 'bod': if (x.k !== 'bod' || !Number.isFinite(c.n)) return false; G.bod[pid] = { n: Math.min(T.g, Math.max(0, Math.round(c.n))), at: Date.now() }; return inTik(S, G, pid);
+    case 'gev': if (x.k !== 'gevecht' || !(c.z === 'duik' || (S.vg.includes(c.z) && c.z !== t))) return false; G.gev[pid] = c.z; return inTik(S, G, pid);
   }
   return false;
 }
@@ -288,11 +320,11 @@ function doe(S, G, pid, c) {
 function inTik(S, G, wie) {
   const x = S.x; if (!x.in.includes(wie)) x.in.push(wie);
   if (compleet(S)) x.k === 'jury' ? juryKlaar(S, G) : uitslag(S, G);
+  else if (x.k !== 'jury') { const w = verwacht(S); if (w.length >= 8 && w.filter(p => x.in.includes(p)).length >= w.length * .75) x.haast = 1; } // in een zaal let altijd wel iemand niet op: de bank kort de klok dan in
   return true;
 }
 function verwacht(S) {
   const x = S.x; if (!x || !x.in) return [];
-  if (x.k === 'bod' || x.k === 'gevecht') return S.vg.filter(t => online(S, t));
   return Object.entries(S.sp).filter(([, p]) => p.on && p.t != null && S.tm[p.t] && !(x.k === 'jury' && p.t === x.t)).map(([id]) => id);
 }
 const compleet = S => { const w = verwacht(S); return w.length > 0 && w.every(i => S.x.in.includes(i)); };
@@ -306,9 +338,7 @@ function tijd(S, G) {
     case 'gooi': return gooi(S);
     case 'ehbo': return gooi(S, true);
     case 'loop': return land(S);
-    case 'koop': return uit(S, `Tijd om. ${VELD[x.i].n} blijft nog even vrij.`, { i: x.i });
-    case 'thuis': return uit(S, `Tijd om. Thuis op ${VELD[x.i].n}. Niets verbouwd.`, { i: x.i });
-    case 'over': return uit(S, `Tijd om. ${VELD[x.i].n} blijft van ${naam(S, x.o)}.`, { i: x.i });
+    case 'koop': case 'thuis': case 'over': return void ((besluit(S, true) && kies(S, true)) || kies(S, false, (x.ja || []).concat(x.nee || []).length ? '' : 'Tijd om. '));
     case 'kaart': return kaart(S);
     case 'act': Object.assign(G, geheim()); return fase(S, 'jury', 20000, { t: x.t, c: x.c, in: [] });
     case 'jury': return juryKlaar(S, G);
@@ -319,27 +349,27 @@ function tijd(S, G) {
   }
 }
 /* Een ander toestel neemt de bank over: geheime keuzes zijn daar onbekend, dus dat onderdeel begint opnieuw. */
-function hervat(S) { if (S.f === 'spel' && S.x) { const { id, k, ...d } = S.x; if (d.in) d.in = []; fase(S, k, Math.max(S.dl, 6000), d); } }
+function hervat(S) { if (S.f === 'spel' && S.x) { const { id, k, ...d } = S.x; const h = d.haast; if (d.in) { d.in = []; delete d.haast; } fase(S, k, Math.max(S.dl, h ? 12000 : 6000), d); } }
 
 /* Is dit een spelstand die ons spel gemaakt kan hebben? Iedereen kan op de berichtenservers iets sturen, dus rommel gooien we weg. */
 const FASEN = ['start', 'laatste', 'gooi', 'ehbo', 'loop', 'koop', 'thuis', 'over', 'kaart', 'act', 'jury', 'uit', 'schat', 'bod', 'stem', 'gevecht', 'uitslag', 'einde'];
 function geldig(S) {
   try {
     const ob = o => !!o && typeof o === 'object' && !Array.isArray(o), get = (...l) => l.every(Number.isFinite), tekst = m => typeof m === 'string' && m.length < 600, index = (i, l) => i === undefined || (Number.isInteger(i) && i >= 0 && i < l.length);
-    if (!ob(S) || !['lobby', 'spel', 'einde'].includes(S.f) || !tekst(S.code) || !ob(S.cfg) || ![20, 30, 45].includes(S.cfg.min) || !ob(S.sp) || !ob(S.tm) || !ob(S.ez) || !ob(S.lv) || !get(S.r, S.ms, S.pot, S.dl, S.b, S.gemaakt)) return false;
+    if (!ob(S) || !['lobby', 'spel', 'einde'].includes(S.f) || !tekst(S.code) || !ob(S.cfg) || !DUUR.includes(S.cfg.min) || !ob(S.sp) || !ob(S.tm) || !ob(S.ez) || !ob(S.lv) || !get(S.r, S.ms, S.pot, S.dl, S.b, S.gemaakt)) return false;
     const vg = S.vg, ploeg = l => Array.isArray(l) && l.every(t => vg.includes(t)), mag = t => t === undefined || vg.includes(t);
     if (!Array.isArray(vg) || !vg.every(isTeam) || new Set(vg).size !== vg.length || !vg.every(t => ob(S.tm[t]) && get(S.tm[t].g) && Number.isInteger(S.tm[t].pos) && index(S.tm[t].pos, VELD) && ob(S.tm[t].st))) return false;
-    if (!Object.values(S.sp).every(p => ob(p) && tekst(p.n) && (p.t === null || isTeam(p.t)))) return false;
+    if (!Object.values(S.sp).every(p => ob(p) && tekst(p.n) && (p.t === null || isTeam(p.t)) && (p.w === undefined || get(p.w))) || !(S.gw == null || tekst(S.gw))) return false;
     if (!Object.entries(S.ez).every(([i, t]) => PLEK.includes(+i) && vg.includes(t)) || !Object.entries(S.lv).every(([i, n]) => PLEK.includes(+i) && [0, 1, 2].includes(n))) return false;
     if (!Array.isArray(S.log) || !S.log.every(l => isTeam(l.t) && tekst(l.m)) || ![S.tv, S.weg].every(l => l === undefined || (Array.isArray(l) && l.every(tekst)))) return false;
     const x = S.x; if (S.f === 'lobby') return true; if (!ob(x) || !Number.isSafeInteger(x.id) || !FASEN.includes(x.k)) return false;
     if (S.f === 'einde') return Array.isArray(S.rang) && S.rang.length > 0 && S.rang.every(o => vg.includes(o.t) && get(o.g, o.w, o.n, o.tot) && (!o.ti || o.ti.every(tekst)));
     if (!vg.length || ![x.t, x.o].every(mag) || ![x.i, x.ge, x.naar].every(i => index(i, VELD)) || !index(x.c, x.k === 'act' || x.k === 'jury' ? OPDRACHT : KAART) || !index(x.q, (x.m || x.k) === 'stem' ? STEM : VRAAG)) return false;
-    if (![x.a, x.b, x.st, x.van, x.h, x.pr, x.prijs].every(n => n === undefined || get(n)) || ![x.voor, x.m].every(m => m === undefined || tekst(m)) || !(x.in === undefined || Array.isArray(x.in))) return false;
+    if (![x.a, x.b, x.st, x.van, x.h, x.pr, x.prijs].every(n => n === undefined || get(n)) || ![x.voor, x.m].every(m => m === undefined || tekst(m)) || ![x.in, x.ja, x.nee].every(l => l === undefined || (Array.isArray(l) && l.every(tekst)))) return false;
     if (x.k !== 'uitslag') return true;
     return ['schat', 'bod', 'stem', 'gevecht'].includes(x.m) && Array.isArray(x.r) && x.r.every(o => vg.includes(o.t) && mag(o.z) && [o.n, o.w, o.d, o.win].every(n => n === undefined || get(n))) && [x.top, x.mee, x.duik].every(l => l === undefined || ploeg(l)) && (x.saldo === undefined || (ob(x.saldo) && Object.values(x.saldo).every(n => get(n))));
   } catch (e) { return false; }
 }
 
-g.REGELS = { START, LOON, N, EHBO, MAXT, PLEK, nieuw, geheim, erbij, begin, doe, tijd, hervat, einde, leden, online, naam, plekken, setje, niveau, bouwprijs, waarde, huur, overname, totaal, kanBouwen, huidig, verwacht, compleet, volgende, beurt, leider, geldig };
+g.REGELS = { DUUR, stemmers, volgendeGooier, gooier, mag, geduld, stemt, besluit, START, LOON, N, EHBO, MAXT, PLEK, nieuw, geheim, erbij, begin, doe, tijd, hervat, einde, leden, online, naam, plekken, setje, niveau, bouwprijs, waarde, huur, overname, totaal, kanBouwen, huidig, verwacht, compleet, volgende, beurt, leider, geldig };
 })(typeof window === 'undefined' ? globalThis : window);
