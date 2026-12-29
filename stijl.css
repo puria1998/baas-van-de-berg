@@ -138,7 +138,7 @@ input[type=range]::-moz-range-thumb{width:38px;height:38px;border-radius:50%;bac
 .keuze{align-content:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .keuze button{display:grid;grid-template-columns:44px minmax(0,1fr);overflow-wrap:break-word;hyphens:auto;gap:10px;align-items:center;text-align:left;min-height:64px;padding:8px 8px;background:var(--diep);border:3px solid transparent;font-size:20px}
 .keuze .pi{width:44px;height:44px}.keuze button[aria-pressed=true]{border-color:#fff;background:var(--zon);color:var(--diep)}
-.keuze .duik{grid-column:1/-1;grid-template-columns:1fr;background:var(--ijs);color:var(--diep);padding-left:16px}
+
 .binnen{display:grid;gap:7px}.binnen p{font-size:16px}.binnen .wie{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:30px}.binnen .wie>span{position:relative;display:block;width:30px;height:30px}.binnen .pi{display:block;width:100%;height:100%}.binnen .wie>span:not(.ja) .pi{opacity:.35}
 .binnen .ja:after{content:"";position:absolute;right:-5px;bottom:-4px;width:46%;height:46%;border-radius:50%;border:2px solid var(--nacht);background:var(--groen) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='m2 5.300 2 2L8 3' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E")}
 .tabel{display:grid;gap:4px}
@@ -210,7 +210,7 @@ input[type=range]::-moz-range-thumb{width:38px;height:38px;border-radius:50%;bac
 .tvlobby .code{font-size:clamp(80px,min(11vw,20vh),240px)}.tvlobby .team{min-height:clamp(58px,min(7vw,12.5vh),140px);padding:6px 12px;grid-template-columns:clamp(42px,min(4.6vw,8.4vh),96px) minmax(0,1fr);font-size:clamp(15px,min(1.3vw,2.4vh),26px)}.tvlobby .team .pi{width:100%;height:auto}.tvlobby .team b{font-size:clamp(20px,min(2vw,3.6vh),42px)}
 .tv .eind{min-height:100dvh;align-content:center;padding-bottom:22px;max-width:1240px;font-size:clamp(18px,1.4vw,28px)}.tv .eind h1{font-size:clamp(58px,6vw,130px)}.tv .eind .rij{grid-template-columns:34px clamp(38px,2.8vw,58px) minmax(0,1fr) auto}.tv .eind .rij small{font-size:.8em}.tv .winnaar .pi{width:clamp(92px,8vw,170px);height:auto}.tv .winnaar b{font-size:clamp(40px,4vw,86px)}.tv .eind .tabel{grid-template-columns:1fr 1fr}
 @media (max-width:899px){.tvlobby{grid-template-columns:1fr}.tv .spel{display:flex;flex-direction:column;height:auto;min-height:100dvh}.tv .lijst{padding-top:12px}}
-@media (max-height:640px) and (max-width:899px){.pan{padding-top:11px}.pan h2{font-size:26px}.pan h2.lang{font-size:20px}.sign{min-height:50px;font-size:23px}.sec{min-height:46px}.vs{width:50px;height:50px}.plek{grid-template-columns:50px 1fr}.citaat{font-size:23px}.groot{padding-top:12px;gap:10px}.groot h2{font-size:30px}.waarde{font-size:56px}.keuze button{min-height:54px;padding:5px 8px}.keuze .pi{width:38px;height:38px}.keuze button{grid-template-columns:38px minmax(0,1fr)}.keuze .duik{grid-template-columns:1fr}.kaart{height:max(180px,calc(100dvh - 350px));min-height:0}.rij{padding:4px 10px}.pan h2.jij{margin-top:-11px;padding:12px 16px 7px}.logboek div:nth-child(n+3){display:none}.logboek{margin-top:8px}.stip{margin-top:6px}}
+@media (max-height:640px) and (max-width:899px){.pan{padding-top:11px}.pan h2{font-size:26px}.pan h2.lang{font-size:20px}.sign{min-height:50px;font-size:23px}.sec{min-height:46px}.vs{width:50px;height:50px}.plek{grid-template-columns:50px 1fr}.citaat{font-size:23px}.groot{padding-top:12px;gap:10px}.groot h2{font-size:30px}.waarde{font-size:56px}.keuze button{min-height:54px;padding:5px 8px}.keuze .pi{width:38px;height:38px}.keuze button{grid-template-columns:38px minmax(0,1fr)}.kaart{height:max(180px,calc(100dvh - 350px));min-height:0}.rij{padding:4px 10px}.pan h2.jij{margin-top:-11px;padding:12px 16px 7px}.logboek div:nth-child(n+3){display:none}.logboek{margin-top:8px}.stip{margin-top:6px}}
 @media (max-height:500px) and (orientation:portrait){.kaart{height:150px}.tip{display:none}}
 /* telefoon op zijn kant: bord links, keuzes rechts */
 @media (orientation:landscape) and (max-height:559px){
@@ -225,7 +225,7 @@ input[type=range]::-moz-range-thumb{width:38px;height:38px;border-radius:50%;bac
 }
 .tv .spel{padding:0}
 @media (max-height:820px){.tv .groot .tabel.veel{grid-template-columns:1fr 1fr}}
-@media (max-width:429px){.team{gap:8px;padding:9px;grid-template-columns:40px minmax(0,1fr)}.team .pi{width:40px;height:40px}.team b{font-size:17px}.keuze button{font-size:18px;gap:8px;grid-template-columns:38px minmax(0,1fr)}.keuze .pi{width:38px;height:38px}.keuze .duik{grid-template-columns:1fr}}
+@media (max-width:429px){.team{gap:8px;padding:9px;grid-template-columns:40px minmax(0,1fr)}.team .pi{width:40px;height:40px}.team b{font-size:17px}.keuze button{font-size:18px;gap:8px;grid-template-columns:38px minmax(0,1fr)}.keuze .pi{width:38px;height:38px}}
 @media (max-width:379px){.rijtje{grid-template-columns:minmax(0,1fr) 138px}.rijtje .sign{min-width:0}.rijtje input{font-size:18px;padding:14px 10px}.team{grid-template-columns:36px minmax(0,1fr);gap:8px;padding:8px}.team .pi{width:36px;height:36px}.team b{font-size:15px}.code{font-size:72px}.keuze button{font-size:16.500px}}
 @media (prefers-reduced-motion:reduce){.veld.hier .puls,.steen.rol,.sneeuw i,.pan h2.jij{animation:none}.pn{transition:none}}
 /* kleine telefoons: de knop onderaan blijft altijd in beeld */

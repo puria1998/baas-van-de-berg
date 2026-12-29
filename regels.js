@@ -4,7 +4,7 @@
 (function (g) {
 'use strict';
 const { VELD, PION, KAART, OPDRACHT, VRAAG, STEM, GROEP } = g.INHOUD;
-const VERSIE = 4; // van de spelstand: ophogen als oude en nieuwe versies niet meer samen kunnen spelen
+const VERSIE = 5; // van de spelstand: ophogen als oude en nieuwe versies niet meer samen kunnen spelen
 const START = 1000, LOON = 200, N = VELD.length, EHBO = VELD.findIndex(v => v.s === 'e'), MAXT = 8;
 const DUUR = [10, 15, 20, 30, 45]; // minuten waaruit de spelleider kiest
 const PLEK = VELD.map((v, i) => (v.p ? i : -1)).filter(i => i >= 0);
@@ -15,7 +15,7 @@ const rond = (x, op = 10) => Math.round(x / op) * op;
 function nieuw(code) {
   return { v: VERSIE, code, gemaakt: Date.now(), f: 'lobby', cfg: { min: 15, act: true, simpel: true }, sp: {}, tm: {}, vg: [], b: 0, r: 0, ms: 0, ez: {}, lv: {}, pot: 100, xi: 0, x: null, dl: 0, log: [], pz: false, laatste: false };
 }
-const geheim = () => ({ num: {}, bod: {}, stem: {}, gev: {} });
+const geheim = () => ({ num: {}, bod: {}, stem: {} });
 
 /* ---------- opvragen ---------- */
 const leden = (S, t) => Object.entries(S.sp).filter(([, p]) => p.t === t);
@@ -59,8 +59,7 @@ function besluit(S, om) {
   if (nee > ja + open || (nee === ja + open && g && (x.nee || []).includes(g))) return false;
   return open ? null : false;
 }
-/* Wat het team koos: de meeste stemmen, bij gelijke stand geloot. Bij bieden het middelste bod, zodat één grapjas de kas niet leegtrekt. */
-const meeste = l => { const c = new Map(); l.forEach(z => c.set(z, (c.get(z) || 0) + 1)); const h = Math.max(...c.values()); return schud([...c.keys()].filter(z => c.get(z) === h))[0]; };
+/* Wat het team bood: het middelste bod, zodat één grapjas de kas niet leegtrekt. */
 const middelste = l => { l = l.slice().sort((a, b) => a - b); const m = l.length >> 1; return l.length % 2 ? l[m] : rond((l[m - 1] + l[m]) / 2); };
 const keuzes = (S, t, bak) => leden(S, t).map(([p]) => bak[p]).filter(z => z !== undefined);
 
@@ -222,10 +221,10 @@ function juryKlaar(S, G) {
 const nietDoor = (S, G) => { Object.assign(G, geheim()); uit(S, 'De opdracht gaat niet door. Volgende keer beter.'); };
 const jury = S => { const { t, c, mo } = S.x; fase(S, 'jury', 20000, { t, c, in: [], ...(mo ? { mo } : {}) }); };
 
-/* ---------- groepsmomenten: na elke ronde doet iedereen tegelijk mee ---------- */
+/* ---------- minispellen: na elke ronde één, om de beurt en in elk potje in een andere volgorde ---------- */
 function moment(S) {
-  if (!S.dm.length) S.dm = schud(['schat', 'gevecht', 'stem', ...(!S.cfg.simpel ? ['bod'] : S.cfg.act ? ['act'] : [])]);
-  let k = S.dm.shift();
+  if (!S.dm.length) S.dm = schud(['schat', 'stem', ...(!S.cfg.simpel ? ['bod'] : S.cfg.act ? ['act'] : [])]);
+  let k = S.dm.shift(); S.dm.push(k);
   if (k === 'act') { // simpel: wie de minste opdrachten had, is aan de beurt
     const t = schud(S.vg.filter(u => online(S, u))).sort((a, b) => (S.tm[a].op || 0) - (S.tm[b].op || 0))[0];
     if (t != null) { S.gw = volgendeGooier(S, t); if (S.gw) S.sp[S.gw].w = S.r; return opdracht(S, t, { voor: '', mo: 1 }); }
@@ -235,8 +234,7 @@ function moment(S) {
   if (k === 'bod' && !vrij.length) k = 'schat';
   if (k === 'schat') fase(S, 'schat', 45000, { q: trek(S, 'dv', alle(VRAAG)), in: [] });
   else if (k === 'bod') fase(S, 'bod', 35000, { i: schud(vrij)[0], in: [] });
-  else if (k === 'stem') fase(S, 'stem', 30000, { q: trek(S, 'ds', alle(STEM)), in: [] });
-  else fase(S, 'gevecht', 30000, { in: [] });
+  else fase(S, 'stem', 30000, { q: trek(S, 'ds', alle(STEM)), in: [] });
 }
 function uitslag(S, G) {
   const x = S.x, d = { m: x.k }, simpel = S.cfg.simpel;
@@ -256,16 +254,6 @@ function uitslag(S, G) {
     top.forEach(t => { if (b > 0) S.tm[t].g += b; else betaal(S, t, 'pot', -b); stat(S, t, 'gekozen'); });
     d.mee = simpel ? [] : S.vg.filter(t => leden(S, t).some(([p]) => top.includes(G.stem[p]))); d.mee.forEach(t => { S.tm[t].g += 50; });
     d.q = x.q; d.r = r; d.top = top;
-  } else {
-    d.r = []; const saldo = {}, gev = {}; S.vg.forEach(t => { saldo[t] = 0; const l = keuzes(S, t, G.gev); if (l.length) gev[t] = meeste(l); });
-    S.vg.forEach(t => {
-      const z = gev[t]; if (z == null || z === 'duik' || !S.tm[z]) return;
-      // raak: 100, de helft van het team en de helft van de bank. Mis: 50 naar de pot. Zo is gooien ongeveer even slim als duiken
-      const mis = gev[z] === 'duik', r = mis ? betaal(S, t, 'pot', 50) : betaal(S, z, t, 50);
-      if (mis) saldo[t] -= r.echt; else { S.tm[t].g += 50; saldo[t] += r.echt + 50; saldo[z] -= r.echt; stat(S, t, 'raak'); }
-      d.r.push({ t, z, mis });
-    });
-    d.duik = S.vg.filter(t => gev[t] === 'duik'); d.saldo = saldo;
   }
   Object.assign(G, geheim());
   fase(S, 'uitslag', 14000, d);
@@ -274,7 +262,7 @@ function uitslag(S, G) {
 /* ---------- einde ---------- */
 const TITEL = [
   ['rondjes', 'Rondjesdraaier', 'vaakst langs het Dalstation'], ['huurIn', 'Huisjesmelker', 'meeste huur ontvangen'], ['huurUit', 'Gulle gever', 'meeste huur betaald'],
-  ['gevallen', 'Brokkenpiloot', 'vaakst in de EHBO-post'], ['raak', 'Sluipschutter', 'meeste sneeuwballen raak'], ['schat', 'Weetal', 'beste schatter'],
+  ['gevallen', 'Brokkenpiloot', 'vaakst in de EHBO-post'], ['schat', 'Weetal', 'beste schatter'],
   ['act', 'Podiumbeest', 'meeste opdrachten gehaald'], ['gebouwd', 'Bouwvakker', 'meest gebouwd'], ['over', 'Kaper', 'meeste plekken afgepakt'], ['pot', 'Terraszitter', 'meeste geld uit de pot'],
   ['blut', 'Blut maar gezellig', 'vaakst geen geld meer'], ['gekozen', 'Volksheld', 'vaakst gekozen door de zaal']
 ];
@@ -328,7 +316,6 @@ function doe(S, G, pid, c) {
     case 'schat': if (x.k !== 'schat' || !Number.isFinite(c.n)) return false; { const q = VRAAG[x.q]; G.num[pid] = Math.min(q.h, Math.max(q.l, c.n)); } return inTik(S, G, pid);
     case 'stem': if (x.k !== 'stem' || !S.vg.includes(c.t) || (c.t === t && S.vg.length > 2)) return false; G.stem[pid] = c.t; return inTik(S, G, pid);
     case 'bod': if (x.k !== 'bod' || !Number.isFinite(c.n)) return false; G.bod[pid] = { n: Math.min(T.g, Math.max(0, Math.round(c.n))), at: Date.now() }; return inTik(S, G, pid);
-    case 'gev': if (x.k !== 'gevecht' || !(c.z === 'duik' || (S.vg.includes(c.z) && c.z !== t))) return false; G.gev[pid] = c.z; return inTik(S, G, pid);
   }
   return false;
 }
@@ -359,7 +346,7 @@ function tijd(S, G) {
     case 'act': Object.assign(G, geheim()); return jury(S);
     case 'jury': return juryKlaar(S, G);
     case 'uit': return x.mo ? nieuweRonde(S) : volgende(S);
-    case 'schat': case 'bod': case 'stem': case 'gevecht': return uitslag(S, G);
+    case 'schat': case 'bod': case 'stem': return uitslag(S, G);
     case 'uitslag': return nieuweRonde(S);
     default: return T ? volgende(S) : beurt(S);
   }
@@ -370,7 +357,7 @@ function slaOver(S, G) { const x = S.x; if (x && (x.k === 'act' || (x.k === 'jur
 function hervat(S) { if (S.f === 'spel' && S.x) { const { id, k, ...d } = S.x; const h = d.haast; if (d.in) { d.in = []; delete d.haast; } fase(S, k, Math.max(S.dl, h ? 12000 : 6000), d); } }
 
 /* Is dit een spelstand die ons spel gemaakt kan hebben? Iedereen kan op de berichtenservers iets sturen, dus rommel gooien we weg. */
-const FASEN = ['start', 'laatste', 'gooi', 'ehbo', 'loop', 'koop', 'thuis', 'over', 'kaart', 'act', 'jury', 'uit', 'schat', 'bod', 'stem', 'gevecht', 'uitslag', 'einde'];
+const FASEN = ['start', 'laatste', 'gooi', 'ehbo', 'loop', 'koop', 'thuis', 'over', 'kaart', 'act', 'jury', 'uit', 'schat', 'bod', 'stem', 'uitslag', 'einde'];
 function geldig(S) {
   try {
     const ob = o => !!o && typeof o === 'object' && !Array.isArray(o), get = (...l) => l.every(Number.isFinite), tekst = m => typeof m === 'string' && m.length < 600, index = (i, l) => i === undefined || (Number.isInteger(i) && i >= 0 && i < l.length);
@@ -386,7 +373,7 @@ function geldig(S) {
     if (![undefined, 1].includes(x.mo)) return false;
     if (![x.a, x.b, x.st, x.van, x.h, x.pr, x.prijs].every(n => n === undefined || get(n)) || ![x.voor, x.m].every(m => m === undefined || tekst(m)) || ![x.in, x.ja, x.nee].every(l => l === undefined || (Array.isArray(l) && l.every(tekst)))) return false;
     if (x.k !== 'uitslag') return true;
-    return ['schat', 'bod', 'stem', 'gevecht'].includes(x.m) && Array.isArray(x.r) && x.r.every(o => vg.includes(o.t) && mag(o.z) && [o.n, o.w, o.d, o.win].every(n => n === undefined || get(n))) && [x.top, x.mee, x.duik].every(l => l === undefined || ploeg(l)) && (x.saldo === undefined || (ob(x.saldo) && Object.values(x.saldo).every(n => get(n))));
+    return ['schat', 'bod', 'stem'].includes(x.m) && Array.isArray(x.r) && x.r.every(o => vg.includes(o.t) && [o.n, o.w, o.d, o.win].every(n => n === undefined || get(n))) && [x.top, x.mee].every(l => l === undefined || ploeg(l));
   } catch (e) { return false; }
 }
 
