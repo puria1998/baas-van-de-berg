@@ -93,10 +93,13 @@ svg.bord text{font-family:Bord,sans-serif;text-anchor:middle;font-weight:800}
 .pn{transition:transform .2s cubic-bezier(.3,.7,.4,1)}
 .pn circle{stroke:#fff;stroke-width:5}.pn.nu circle{stroke:var(--zon);stroke-width:7}
 .pions .pn{filter:drop-shadow(0 3px 2px rgba(12,35,68,.45))}
-.stenen{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);display:flex;gap:10px;pointer-events:none}
-.steen{width:clamp(48px,14vmin,104px);aspect-ratio:1;background:#fff;border-radius:18%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:12%;box-shadow:0 5px 0 #A9C4DF,0 10px 16px rgba(12,35,68,.4)}
-.steen i{border-radius:50%;background:var(--diep);margin:12%;visibility:hidden}
-.steen.rol{animation:rol .28s linear infinite}@keyframes rol{0%{transform:rotate(-14deg) translateY(-6px)}50%{transform:rotate(12deg) translateY(5px)}100%{transform:rotate(-14deg) translateY(-6px)}}
+/* dobbelstenen: een laag over het hele spel, want ze vliegen van je hand naar het bord */
+.worp{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none;transition:opacity .25s}.worp.weg{opacity:0}
+.dob,.schaduw{position:absolute;left:calc(var(--d)/-2);top:calc(var(--d)/-2);width:var(--d);height:var(--d)}
+.dob{transform-style:preserve-3d;will-change:transform}.kern{position:absolute;inset:0;transform-style:preserve-3d}.kern b{position:absolute;inset:4%;backface-visibility:hidden}
+.vlak{position:absolute;inset:0;border-radius:17%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:11%;backface-visibility:hidden}.vlak i{margin:9%;border-radius:50%}.vlak .oog{background:#fff}
+.schaduw{border-radius:50%;background:radial-gradient(closest-side,rgba(12,35,68,.95),rgba(12,35,68,.5) 55%,transparent)}
+.pan>.hand{flex:1 1 0;min-height:0;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.hand p{margin:0;text-align:center}
 .pan{position:relative;padding:14px 16px calc(12px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}.pan>*{flex:none}
 /* jouw beurt: gele band over de volle breedte, licht één keer op */
 .pan h2.jij{background:var(--zon);color:var(--diep);margin:-14px -16px 8px;padding:15px 16px 10px;animation:jij .45s ease-in-out 4 alternate}
@@ -180,7 +183,6 @@ input[type=range]::-moz-range-thumb{width:38px;height:38px;border-radius:50%;bac
   .pan{padding:22px 26px}
   .groot{left:min(100dvh,62vw);padding:26px 30px}.groot .klok{top:-26px}
   .nm{display:block}
-  .stenen{top:46%}
   .begin{grid-template:1fr/1.25fr 1fr}.held{height:auto;min-height:100dvh}.held h1{font-size:clamp(120px,14vw,220px);left:44px;bottom:36px}.begin .in{align-content:center;padding:40px;max-width:560px}
   #blad{align-items:center}
   .logboek{gap:10px;margin-top:auto;padding-top:18px;font-size:.86em}.logboek div{grid-template-columns:30px 1fr;gap:10px;align-items:center}.logboek .pi{width:30px;height:30px}.stip,.kaartje{font-size:.9em}
@@ -227,7 +229,7 @@ input[type=range]::-moz-range-thumb{width:38px;height:38px;border-radius:50%;bac
 @media (max-height:820px){.tv .groot .tabel.veel{grid-template-columns:1fr 1fr}}
 @media (max-width:429px){.team{gap:8px;padding:9px;grid-template-columns:40px minmax(0,1fr)}.team .pi{width:40px;height:40px}.team b{font-size:17px}.keuze button{font-size:18px;gap:8px;grid-template-columns:38px minmax(0,1fr)}.keuze .pi{width:38px;height:38px}}
 @media (max-width:379px){.rijtje{grid-template-columns:minmax(0,1fr) 138px}.rijtje .sign{min-width:0}.rijtje input{font-size:18px;padding:14px 10px}.team{grid-template-columns:36px minmax(0,1fr);gap:8px;padding:8px}.team .pi{width:36px;height:36px}.team b{font-size:15px}.code{font-size:72px}.keuze button{font-size:16.500px}}
-@media (prefers-reduced-motion:reduce){.veld.hier .puls,.steen.rol,.sneeuw i,.pan h2.jij{animation:none}.pn{transition:none}}
+@media (prefers-reduced-motion:reduce){.veld.hier .puls,.sneeuw i,.pan h2.jij{animation:none}.pn{transition:none}}
 /* kleine telefoons: de knop onderaan blijft altijd in beeld */
 @media (max-height:600px) and (max-width:899px) and (orientation:portrait){.groot{gap:8px}.groot .binnen{gap:3px}.groot .binnen .wie>span{width:22px;height:22px}.groot .binnen .wie{min-height:22px}.regel button,input[type=range]{height:48px}.groot .onder.doe{gap:6px}.groot .onder.doe .sign{position:sticky;bottom:0;z-index:1}}
 @media (max-width:379px){.oordeel button{font-size:20px;padding:6px 4px}}

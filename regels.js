@@ -148,7 +148,7 @@ function gooi(S, uitEhbo) {
 function loop(S, st, d = {}) {
   const t = huidig(S), T = S.tm[t], van = T.pos, naar = (van + st + N * 2) % N, rondje = st > 0 && van + st >= N;
   T.pos = naar;
-  fase(S, 'loop', (d.a ? 1500 : d.c != null ? 2500 : 500) + Math.abs(st) * 230 + 500, { t, van, st, naar, rondje, ...d });
+  fase(S, 'loop', (d.a ? 1950 : d.c != null ? 2500 : 500) + Math.abs(st) * 230 + 500, { t, van, st, naar, rondje, ...d });
 }
 function uit(S, m, d = {}) { const mo = S.x && S.x.mo, t = mo ? S.x.t : huidig(S); log(S, t, m); fase(S, 'uit', Math.min(7500, (d.c != null ? 4600 : 2600) + m.length * 32), { t, m, ...d, ...(mo ? { mo: 1 } : {}) }); }
 function land(S) {

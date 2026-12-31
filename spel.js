@@ -40,7 +40,7 @@ let ac = null; const audio = () => { if (!ac) try { ac = new (window.AudioContex
 document.addEventListener('pointerdown', () => { if (geluid) audio(); }, { passive: true });
 document.addEventListener('click', () => { if (geluid) audio(); if (code) wakkerBlijven(); });
 function toon(fr, t0, dur, v = .12, type = 'triangle', naar) { if (!geluid || !ac || ac.state !== 'running') return; const t = ac.currentTime + t0, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(fr, t); if (naar) o.frequency.exponentialRampToValueAtTime(naar, t + dur); a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + dur); }
-const SND = { rol: () => { for (let i = 0; i < 8; i++) toon(180 + Math.random() * 160, i * .1, .06, .16, 'square'); }, stap: () => toon(520, 0, .07, .07), kassa: () => { toon(880, 0, .12); toon(1320, .1, .25); }, huur: () => toon(300, 0, .4, .14, 'sawtooth', 120), kaart: () => { toon(660, 0, .1); toon(990, .1, .1); toon(1320, .2, .25); }, val: () => toon(900, 0, .9, .16, 'sine', 90), beurt: () => { toon(784, 0, .15); toon(1046, .14, .3); }, moment: () => [523, 659, 784, 1046].forEach((x, i) => toon(x, i * .11, .28, .14)), win: () => [523, 659, 784, 1046, 784, 1046, 1318].forEach((x, i) => toon(x, i * .14, .4, .16)) };
+const SND = { stap: (k = 1) => toon(440 + k * 40, 0, .07, .09), kassa: () => { toon(880, 0, .12); toon(1320, .1, .25); }, huur: () => toon(300, 0, .4, .14, 'sawtooth', 120), kaart: () => { toon(660, 0, .1); toon(990, .1, .1); toon(1320, .2, .25); }, val: () => toon(900, 0, .9, .16, 'sine', 90), beurt: () => { toon(784, 0, .15); toon(1046, .14, .3); }, moment: () => [523, 659, 784, 1046].forEach((x, i) => toon(x, i * .11, .28, .14)), win: () => [523, 659, 784, 1046, 784, 1046, 1318].forEach((x, i) => toon(x, i * .14, .4, .16)) };
 const tril = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 async function wakkerBlijven() { try { if (!slot && navigator.wakeLock) { slot = await navigator.wakeLock.request('screen'); slot.addEventListener('release', () => { slot = null; }); } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && code) { wakkerBlijven(); hoi(); } });
@@ -64,7 +64,7 @@ function stuur(c, klaar) {
   const x = S.x.id, o = { ...c, x }; let n = 0; if (!N.aan() && !N.bank) toast('Even geen internet. Je keuze wordt verstuurd zodra het kan.');
   const g = () => { if (nr !== stuurNr || !S || !S.x || S.x.id !== x || (n > 1 && klaar && klaar()) || n > 7) return; if (N.aan() || N.bank) { n++; N.lokaal(o); } setTimeout(g, 1800); }; g();
 }
-const actie = c => { if (bezig === S.x.id) return; bezig = S.x.id; stuur(c); paneel(true); setTimeout(() => { if (S && S.x && bezig === S.x.id) { bezig = null; paneel(true); } }, 5000); };
+const actie = c => { if (bezig === S.x.id) return; bezig = S.x.id; stuur(c); paneel(true); setTimeout(() => { if (S && S.x && bezig === S.x.id) { bezig = null; paneel(true); stenen(S.dl); } }, 5000); };
 const GEDAAN = { pauze: () => S.pz, verder: () => !S.pz, start: () => S.f !== 'lobby', stop: () => S.f === 'einde', opnieuw: () => S.f === 'lobby' };
 let beheerNr = 0; // een nieuwe opdracht van de spelleider vervangt de vorige, anders blijven Pauze en Ga verder elkaar terugzetten
 function beheer(d, extra) { const nr = ++beheerNr; let n = 0; const g = () => { if (nr !== beheerNr || !S || (n && (!GEDAAN[d] || GEDAAN[d]())) || n > 9) return; n++; N.lokaal({ a: 'baas', d, ...extra }); setTimeout(g, 2000); }; g(); }
@@ -132,8 +132,8 @@ const tvKnoppen = () => { const blok = geluid && !(ac && ac.state === 'running')
 const tvKnopVers = () => { const e = TV && $('.tvknop'); if (e) e.outerHTML = tvKnoppen(); };
 function skelet() {
   if ($('.spel')) return;
-  app.innerHTML = TV ? '<main class="spel"><div class="kaart"><div class="b"></div><div class="stenen" hidden></div></div><div class="top"></div><div class="pan"></div><div class="lijst"></div><div class="meedoen"></div><div class="groot" hidden></div></main>'
-    : '<main class="spel"><div class="top"></div><div class="stand"></div><div class="kaart"><div class="b"></div><div class="stenen" hidden></div></div><div class="pan"></div><div class="groot" hidden></div></main>';
+  app.innerHTML = TV ? '<main class="spel"><div class="kaart"><div class="b"></div></div><div class="top"></div><div class="pan"></div><div class="lijst"></div><div class="meedoen"></div><div class="groot" hidden></div><div class="worp" hidden aria-hidden="true"></div></main>'
+    : '<main class="spel"><div class="top"></div><div class="stand"></div><div class="kaart"><div class="b"></div></div><div class="pan"></div><div class="groot" hidden></div><div class="worp" hidden aria-hidden="true"></div></main>';
   const b = $('.kaart .b'); b.style.height = '100%'; B.maak(b); pos = {}; panKey = grootKey = '';
   if (TV) $('.meedoen').innerHTML = `<div class="qr">${qr(link())}</div><div><p>Later binnen? Scan en doe mee.</p><p class="code">${esc(code)}</p></div>${tvKnoppen()}`;
 }
@@ -171,16 +171,63 @@ function pionnen(hop) {
     e.style.transform = `translate(${px}px,${py - (hop === t ? 16 : 0)}px) scale(${actief ? 1.2 : 1})`; e.classList.toggle('nu', actief); if (actief && g.lastChild !== e && !hop) g.append(e);
   });
 }
-const steen = n => { const p = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[n]; return Array.from({ length: 9 }, (_, i) => `<i style="visibility:${p.includes(i) ? 'visible' : 'hidden'}"></i>`).join(''); };
-function stenen(d) {
-  const x = S.x, el = $('.stenen'), aan = x.a && (x.k === 'loop' || x.k === 'uit'); el.hidden = !aan; if (!aan || el.dataset.x === String(x.id)) return; el.dataset.x = x.id;
-  const vast = () => { el.innerHTML = `<div class="steen">${steen(x.a)}</div><div class="steen">${steen(x.b)}</div>`; };
-  if (x.k === 'uit' || d < S.dl - 1200) return vast();
-  SND.rol(); el.innerHTML = '<div class="steen rol"></div><div class="steen rol"></div>'; const t0 = nu(), iv = setInterval(() => { if (!S || !S.x || S.x.id !== x.id) return clearInterval(iv); if (nu() - t0 > 950) { clearInterval(iv); vast(); return; } el.querySelectorAll('.steen').forEach(s => { s.innerHTML = steen(1 + Math.floor(Math.random() * 6)); }); }, 90);
+/* ---------- dobbelstenen ----------
+   Ze liggen op de telefoon van wie gooit. Veeg ze het bord op, of druk op Gooi, en ze rollen op elk scherm.
+   dob.k: hand (ze liggen klaar of zitten aan je vinger), los (gegooid, we wachten op de uitslag), rol (de uitslag is er). */
+let dob = { k: '' }, dobRaf = 0, vinger = null; const rustig = matchMedia('(prefers-reduced-motion:reduce)');
+const tok = (v, t = 0) => { toon(330 + Math.random() * 90, t, .05, v, 'triangle', 120); toon(1500 + Math.random() * 500, t, .025, v * .4, 'square', 600); };
+const loopDob = () => { if (!dobRaf) dobRaf = requestAnimationFrame(tekenDob); };
+function dobMaat() { const w = $('.worp').getBoundingClientRect(), m = $('svg.bord').getScreenCTM(), d = Math.round(Math.max(46, Math.min(190, m.a * 134))); return { d, w, op: (x, y) => [m.a * x + m.e - w.left, m.d * y + m.f - w.top] }; }
+function handPlek(m, i) { const h = $('.hand'); if (!h) return null; const r = h.getBoundingClientRect(), t = h.querySelector('p').offsetHeight, vrij = r.height - t, z = m.d * Math.max(0, Math.min(1.5, 5 * (vrij / m.d / 1.56 - 1))); return vrij < m.d * 1.25 ? null : { x: r.left - m.w.left + r.width / 2 + (i ? .68 : -.68) * (m.d + z * .2), y: r.top - m.w.top + vrij / 2 + z * .42 + m.d * .12, z }; }
+function tekenDob() {
+  dobRaf = 0; const el = $('.worp'); if (!el || !dob.k) return; const t = nu(), m = dobMaat(); let door = false; el.style.setProperty('--d', m.d + 'px'); el.hidden = false;
+  [0, 1].forEach(i => {
+    const o = dob.s[i]; let st = null;
+    if (dob.k === 'hand') {
+      const p = handPlek(m, i); if (!p && !vinger) { el.hidden = true; return; }
+      const doel = vinger ? { x: vinger.x - m.w.left + (i ? .62 : -.62) * m.d, y: vinger.y - m.w.top - m.d * .1, z: m.d * 1.5 } : p, v = o.x == null ? 1 : vinger ? .42 : .2, oud = [o.x, o.y];
+      ['x', 'y', 'z'].forEach(k => { o[k] = o[k] == null ? doel[k] : o[k] + (doel[k] - o[k]) * v; });
+      if (vinger) { o.a -= (o.y - oud[1]) * (i ? .021 : .026); o.b += (o.x - oud[0]) * (i ? .026 : .021); door = true; } else { o.a *= .8; o.b *= .8; door = Math.abs(o.a) + Math.abs(o.b) + Math.hypot(o.x - doel.x, o.y - doel.y) > .3; }
+      const q = vinger || rustig.matches ? 1 : (t - dob.hup - i * 90) / 420, sp = q > 0 && q < 1 ? Math.sin(q * Math.PI) : 0; if (q < 1) door = true; // af en toe een sprongetje: pak ons
+      st = { x: o.x, y: o.y, z: o.z + sp * m.d * .4, r: DOBBEL.hand(o.a - .16 + sp * .25, o.b + (i ? -.22 : .22), dob.n[i]) };
+    } else if (dob.k === 'los') {
+      const q = Math.min(1, (t - dob.t0) / 380), e = 1 - (1 - q) * (1 - q), [dx, dy] = m.op(i ? 590 : 420, 640); door = true; o.a += .3; o.b += i ? .13 : -.17;
+      Object.assign(o, { nx: o.x + (dx - o.x) * e, ny: o.y + (dy - o.y) * e, nz: o.z + (m.d * 1.1 - o.z) * e }); st = { x: o.nx, y: o.ny, z: o.nz, r: DOBBEL.hand(o.a, o.b, dob.n[i]) };
+    } else {
+      const p = (t - dob.t0) / DOBBEL.DUUR[i], p1 = m.op(i ? 578 : 430, i ? 392 : 366); if (rustig.matches && p < 1) { door = true; st = { x: -999, y: -999, z: 0, r: DOBBEL.hand(0, 0, 1) }; }
+      else { const [px, py] = m.op(i ? 600 : 470, 1130), van = o.nx != null ? { p0: [o.nx, o.ny], z0: o.nz } : { p0: [px, py], z0: m.d * 1.6 }; st = DOBBEL.baan({ ...van, p1, rand: m.op(0, 150)[1], d: m.d, n: dob.n[i], zaad: dob.id * 7 + i * 131 + dob.n[0] * 17 + dob.n[1], draai: i })(p); if (p < 1) door = true; }
+    }
+    DOBBEL.teken(el, i, st, m.d, dob.kl);
+  });
+  if (door) loopDob();
 }
+function stenen(d) {
+  const x = S.x, el = $('.worp'); if (!el) return; const zelf = dob.id === x.id, hand = x.k === 'gooi' && !S.pz && !!$('.hand'), rol = x.a && (x.k === 'loop' || x.k === 'uit');
+  const nieuw = o => { if (!el.firstChild) el.innerHTML = DOBBEL.html(); clearTimeout(dob.weg); el.classList.remove('weg'); dob = { id: x.id, s: [{ a: 0, b: 0 }, { a: 0, b: 0 }], kl: DOBBEL.kleur(PION[x.t].c), ...o }; loopDob(); };
+  if (rol) {
+    if (zelf && dob.k === 'rol') return; const over = x.k === 'uit' ? 9999 : Math.max(0, S.dl - d), s = dob.k === 'los' && dob.s; vinger = null; nieuw({ k: 'rol', n: [x.a, x.b], t0: nu() - over, ...(s ? { s } : {}) });
+    if (over < 600 && !rustig.matches) { [0, 1].forEach(i => DOBBEL.BOTS.slice(0, 5).forEach((b, j) => tok(.2 - j * .034, Math.max(0, b * DOBBEL.DUUR[i] - over) / 1000))); if (!TV && x.t === mijn()) tril([0, 260, 25, 220, 20, 560, 40]); }
+  } else if (hand) { if (zelf && (dob.k === 'hand' || (dob.k === 'los' && bezig === x.id))) return loopDob(); vinger = null; nieuw({ k: 'hand', n: [1 + x.id % 6, 1 + (x.id * 3 + 1) % 6], hup: nu() + 500 }); }
+  else if (dob.k) { vinger = null; el.classList.add('weg'); const o = dob; o.k = ''; o.weg = setTimeout(() => { if (dob === o && $('.worp')) $('.worp').hidden = true; }, 260); }
+}
+setInterval(() => { if (dob.k === 'hand' && !vinger && !document.hidden) { dob.hup = nu(); loopDob(); } }, 2600);
+addEventListener('resize', loopDob);
+function werp() { if (bezig === S.x.id) return; if (dob.k === 'hand' && dob.id === S.x.id && !$('.worp').hidden) { dob.k = 'los'; dob.t0 = nu(); loopDob(); tril(15); } vinger = null; actie({ a: 'gooi' }); }
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.hand') || e.button || dob.k !== 'hand' || bezig === S.x.id || $('.worp').hidden) return; e.preventDefault(); vinger = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: nu(), pad: [[nu(), e.clientX, e.clientY]], weg: 0 }; tok(.1); loopDob(); });
+document.addEventListener('pointermove', e => {
+  const v = vinger; if (!v || v.id !== e.pointerId) return; v.weg += Math.hypot(e.clientX - v.x, e.clientY - v.y); v.x = e.clientX; v.y = e.clientY; v.pad.push([nu(), v.x, v.y]); while (v.pad.length > 2 && nu() - v.pad[0][0] > 90) v.pad.shift(); if (v.weg > 90) { v.weg = 0; tok(.12); tril(8); } // rammelen
+});
+document.addEventListener('pointerup', e => {
+  const v = vinger; if (!v || v.id !== e.pointerId) return; const [t, x, y] = v.pad[0], dt = Math.max(16, nu() - t), snel = Math.hypot(e.clientX - x, e.clientY - y) / dt, k = $('.kaart').getBoundingClientRect();
+  const tik = nu() - v.t0 < 350 && Math.hypot(e.clientX - v.x0, e.clientY - v.y0) < 12, opBord = e.clientX > k.left && e.clientX < k.right && e.clientY > k.top && e.clientY < k.bottom;
+  if (dob.k === 'hand' && (tik || opBord || snel > .45)) werp(); else { vinger = null; loopDob(); }
+});
+['pointercancel', 'blur'].forEach(n => addEventListener(n, () => { if (vinger) { vinger = null; loopDob(); } }));
+/* van plek naar plek met een boogje */
+function sprong(e, a) { if (!e || !e.animate || rustig.matches) return; const b = e.style.transform, g = s => (s.match(/-?[\d.]+/g) || []).map(Number), [p, q] = [g(a), g(b)]; if (p.length < 2 || q.length < 2) return; e.animate([{ transform: a }, { transform: `translate(${(p[0] + q[0]) / 2}px,${(p[1] + q[1]) / 2 - 44}px) scale(1.42)` }, { transform: b }], { duration: 215, easing: 'linear' }); }
 function lopen(d) { // de pion stapt van veld naar veld
   const x = S.x; if (loopId === x.id) return; loopId = x.id; const id = x.id, n = Math.abs(x.st), r = x.st < 0 ? -1 : 1, over = S.dl - d; let k = 0; pos[x.t] = x.van; pionnen();
-  const aanloop = x.a ? 1450 : x.c != null ? 2450 : 450, t0 = aanloop - over, zet = () => { if (!S || !S.x || S.x.id !== id || k >= n) { return; } k++; pos[x.t] = (x.van + r * k + 48) % 24; pionnen(k < n ? x.t : null); SND.stap(); setTimeout(zet, 230); };
+  const aanloop = x.a ? 1850 : x.c != null ? 2450 : 450, t0 = aanloop - over, zet = () => { if (!S || !S.x || S.x.id !== id || k >= n) { return; } k++; const e = $(`.pn[data-t="${x.t}"]`), a = e && e.style.transform; pos[x.t] = (x.van + r * k + 48) % 24; pionnen(k < n ? x.t : null); sprong(e, a); SND.stap(k); setTimeout(zet, 230); };
   if (over > aanloop + 1000) { pos[x.t] = x.naar; pionnen(); } else setTimeout(zet, Math.max(0, t0));
 }
 
@@ -221,7 +268,7 @@ function inhoud() {
   switch (x.k) {
     case 'start': { const p = mijn() != null ? R.plekken(S, mijn())[0] : null; if (simpel()) return `<h2>Daar gaan we!</h2><p>Zie je de knop Gooi, dan gooi jij voor je team. Een plek van niemand is meteen van jullie. Bij een ander team betaal je huur.</p><p>${p != null ? `${solo(mijn()) ? 'Jij begint' : 'Jullie beginnen'} met ${f(R.START)} en <b>${VELD[p].n}</b>.` : `Elk team begint met ${f(R.START)} en één plek.`} ${wie(S.vg[0])} ${solo(S.vg[0]) ? 'gooit' : 'gooien'} als eerste.</p>`; return `<h2>Daar gaan we!</h2><p>Elk team begint met ${f(R.START)} en één plek op de berg.${p != null ? ` ${solo(mijn()) ? 'Jij krijgt' : 'Jullie krijgen'} <b>${VELD[p].n}</b>.` : ''}</p><p>${wie(S.vg[0])} ${solo(S.vg[0]) ? 'begint' : 'beginnen'}.</p>`; }
     case 'laatste': return '<h2>Laatste ronde!</h2><p>Alle huur telt nu dubbel. ' + (simpel() ? 'Daarna wint het team met het meeste geld.' : 'Daarna tellen we het geld en alle plekken bij elkaar op.') + '</p>';
-    case 'gooi': { if (!m) return kijk + (x.ge != null ? `<p>Er is gebouwd op ${VELD[x.ge].n}.</p>` : '') + wachten(); const b = R.kanBouwen(S, t).filter(i => R.bouwprijs(i, R.niveau(S, i)) <= S.tm[t].g); if (!mag) return `${jij}${x.ge != null ? `<p>Gebouwd op ${VELD[x.ge].n}.</p>` : ''}${simpel() ? '' : '<p>Valt er iets te kiezen, dan stemmen jullie samen.</p>'}${ronde()}`; return `${jij}${over}${S.laatste ? '<p class="voor">Laatste ronde: dubbele huur.</p>' : ''}${x.ge != null ? `<p>Gebouwd op ${VELD[x.ge].n}.</p>` : S.tm[t].pas ? '<p>De volgende huur is gratis.</p>' : ''}<div class="knoppen ${b.length && x.ge == null ? 'twee' : ''}">${teken('gooi', 'Gooi')}${b.length && x.ge == null ? tweede('bouwlijst', 'Eerst bouwen') : ''}</div>`; }
+    case 'gooi': { if (!m) return kijk + (x.ge != null ? `<p>Er is gebouwd op ${VELD[x.ge].n}.</p>` : '') + wachten(); const b = R.kanBouwen(S, t).filter(i => R.bouwprijs(i, R.niveau(S, i)) <= S.tm[t].g); if (!mag) return `${jij}${x.ge != null ? `<p>Gebouwd op ${VELD[x.ge].n}.</p>` : ''}${simpel() ? '' : '<p>Valt er iets te kiezen, dan stemmen jullie samen.</p>'}${ronde()}`; return `${jij}${over}${S.laatste ? '<p class="voor">Laatste ronde: dubbele huur.</p>' : ''}${x.ge != null ? `<p>Gebouwd op ${VELD[x.ge].n}.</p>` : S.tm[t].pas ? '<p>De volgende huur is gratis.</p>' : ''}<div class="hand"><p class="stip">Veeg ze het bord op, of druk op Gooi.</p></div><div class="knoppen ${b.length && x.ge == null ? 'twee' : ''}">${teken('gooi', 'Gooi')}${b.length && x.ge == null ? tweede('bouwlijst', 'Eerst bouwen') : ''}</div>`; }
     case 'ehbo': return m ? `<h2 class="jij">${een ? 'Jij ligt' : 'Jullie liggen'} in de EHBO-post</h2>${mag ? `${over || `<p>${g ? 'Jij kiest. ' : ''}Gooi dubbel, of betaal 50 en ga meteen verder.</p>`}<div class="knoppen twee">${teken('uitkopen', 'Betaal', geld(50), S.tm[t].g < 50)}${tweede('gooi', 'Waag een worp')}</div>` : `<p>${gn} kiest: 50 betalen of een worp wagen.</p>${ronde()}`}` : `<h2>${w} ${een ? 'ligt' : 'liggen'} in de EHBO-post</h2><p>Dubbel gooien of 50 betalen.</p>${wachten()}`;
     case 'loop': return x.a ? (nu() < klaarLoop ? `<h2>${m ? (een ? 'Je gooit' : 'Jullie gooien') : `${w} ${een ? 'gooit' : 'gooien'}`}…</h2>` : `<h2>${m ? (een ? 'Je gooit' : 'Jullie gooien') : `${w} ${een ? 'gooit' : 'gooien'}`} ${x.a + x.b}</h2><p>${x.dub ? '<b class="voor">Dubbel! 50 erbij. </b>' : ''}Op weg naar ${VELD[x.naar].n}.</p>`) : `${kaartje}<h2>Op weg naar ${VELD[x.naar].n}</h2>`;
     case 'koop': return voor + plekInfo(x.i, t) + (m && samen ? stemKnoppen('Koop', VELD[x.i].p, 'Laat gaan') : m ? `<div class="knoppen twee">${teken('ja', 'Koop', geld(VELD[x.i].p))}${tweede('nee', 'Laat gaan')}</div>` : `<p style="margin-top:8px">${w} ${een ? 'kan' : 'kunnen'} dit kopen voor ${VELD[x.i].p}.</p>${tussenstand()}`);
@@ -318,8 +365,8 @@ function aanZet(x) {
 function tekenAlles(d) {
   if (S.f !== 'einde') delete app.dataset.e;
   if (S.f === 'lobby') { gevraagd = false; lobby(); return bladVers(); } if (S.f === 'einde') { if (!vorig || vorig.f !== 'einde') sluit(); return eindstand(); }
-  const x = S.x; if (bezig && bezig !== x.id) bezig = null; if (!vorig || !vorig.x || vorig.x.id !== x.id) { Object.keys(keus).forEach(k => { if (k.replace(/^[ws]/, '') !== String(x.id)) delete keus[k]; }); if (x.k === 'loop' && x.a) { klaarLoop = nu() + 1000 - (S.dl - d); setTimeout(() => { if (S && S.x && S.x.id === x.id) paneel(); }, 1040); } aanZet(x); }
-  document.body.classList.toggle('simpel', simpel()); skelet(); balk(); velden(); stenen(d); if (x.k === 'loop') lopen(d); else { S.vg.forEach(t => { pos[t] = S.tm[t].pos; }); pionnen(); } paneel(); groot(); klok($('.pan')); bladVers();
+  const x = S.x; if (bezig && bezig !== x.id) bezig = null; if (!vorig || !vorig.x || vorig.x.id !== x.id) { Object.keys(keus).forEach(k => { if (k.replace(/^[ws]/, '') !== String(x.id)) delete keus[k]; }); if (x.k === 'loop' && x.a) { klaarLoop = nu() + 1540 - (S.dl - d); setTimeout(() => { if (S && S.x && S.x.id === x.id) paneel(); }, 1580); } aanZet(x); }
+  document.body.classList.toggle('simpel', simpel()); skelet(); balk(); velden(); if (x.k === 'loop') lopen(d); else { S.vg.forEach(t => { pos[t] = S.tm[t].pos; }); pionnen(); } paneel(); stenen(d); groot(); klok($('.pan')); bladVers();
   if (!TV && !gevraagd && S.sp[pid] && mijn() == null) { gevraagd = true; teamBlad(); } // later binnen of nog geen team: meteen laten kiezen
 }
 N.wissel = wissel;
@@ -379,7 +426,7 @@ document.addEventListener('click', e => {
   if (!x || S.f !== 'spel') return;
   switch (a) {
     case 'ja': case 'nee': if (R.stemt(S)) { keus[x.id] = a; stuur({ a }, () => (S.x[a] || []).includes(pid)); tril(30); return paneel(true); } return actie({ a });
-    case 'gooi': case 'uitkopen': case 'ok': case 'klaar': case 'sla': return actie({ a }); case 'bouwlijst': return bouwBlad(); case 'bouw': sluit(); return actie({ a, i: +b.dataset.i });
+    case 'gooi': return werp(); case 'uitkopen': case 'ok': case 'klaar': case 'sla': return actie({ a }); case 'bouwlijst': return bouwBlad(); case 'bouw': sluit(); return actie({ a, i: +b.dataset.i });
     case 'jury': keus[x.id] = +b.dataset.v; stuur({ a, v: +b.dataset.v }, () => S.x.in.includes(pid)); return paneel(true);
     case 'min': case 'plus': { if (gehouden) { gehouden = false; return; } const sl = document.getElementById('sl'); return schuif(+sl.value + (a === 'plus' ? 1 : -1) * +sl.step); }
     case 'schat': case 'bod': { const v = +document.getElementById('sl').value, n = a === 'bod' ? Math.min(v, S.tm[mijn()].g) : v; keus[x.id] = keus['w' + x.id] = n; stuur({ a, n }, () => S.x.in.includes(pid)); tril(30); return groot(); }
