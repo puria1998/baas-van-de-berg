@@ -49,7 +49,7 @@ input::placeholder{color:#6B84A3;font-weight:500}
 .lobby{grid-template-columns:minmax(0,1fr);max-width:560px;margin:0 auto;padding:16px 20px calc(120px + env(safe-area-inset-bottom));display:grid;gap:24px}
 .lobkop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}
 .code{font-size:84px;font-weight:800;line-height:.9;color:var(--zon);letter-spacing:.03em}
-.lobkop .sec{grid-column:1/-1}
+.lobkop .sec{grid-column:1/-1}.lobkop .buren{grid-column:1/-1;margin:-6px 0}
 .qr{background:#fff;padding:8px;width:124px;height:124px}.qr svg{display:block;width:100%;height:100%}
 .teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .team{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;min-height:74px;padding:10px;text-align:left;background:var(--diep);border:2px solid transparent;font:500 15px/1.25 Tekst,sans-serif}
@@ -140,6 +140,7 @@ input[type=range]::-moz-range-thumb{width:38px;height:38px;border-radius:50%;bac
 .uiteinden{display:flex;justify-content:space-between;color:var(--mist);margin-top:-12px}
 .keuze{align-content:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .keuze button{display:grid;grid-template-columns:44px minmax(0,1fr);overflow-wrap:break-word;hyphens:auto;gap:10px;align-items:center;text-align:left;min-height:64px;padding:8px 8px;background:var(--diep);border:3px solid transparent;font-size:20px}
+.keuze small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font:500 14px/1.2 Tekst,sans-serif;color:var(--ijs);margin-top:3px}.keuze.ruim small{-webkit-line-clamp:9}.keuze button[aria-pressed=true] small{color:var(--diep)}
 .keuze .pi{width:44px;height:44px}.keuze button[aria-pressed=true]{border-color:#fff;background:var(--zon);color:var(--diep)}
 
 .binnen{display:grid;gap:7px}.binnen p{font-size:16px}.binnen .wie{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:30px}.binnen .wie>span{position:relative;display:block;width:30px;height:30px}.binnen .pi{display:block;width:100%;height:100%}.binnen .wie>span:not(.ja) .pi{opacity:.35}
@@ -233,3 +234,4 @@ input[type=range]::-moz-range-thumb{width:38px;height:38px;border-radius:50%;bac
 /* kleine telefoons: de knop onderaan blijft altijd in beeld */
 @media (max-height:600px) and (max-width:899px) and (orientation:portrait){.groot{gap:8px}.groot .binnen{gap:3px}.groot .binnen .wie>span{width:22px;height:22px}.groot .binnen .wie{min-height:22px}.regel button,input[type=range]{height:48px}.groot .onder.doe{gap:6px}.groot .onder.doe .sign{position:sticky;bottom:0;z-index:1}}
 @media (max-width:379px){.oordeel button{font-size:20px;padding:6px 4px}}
+@media (max-width:340px){.team{font-size:13px}.team b{font-size:14px;hyphens:auto}}

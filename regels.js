@@ -49,7 +49,7 @@ const volgendeGooier = (S, t) => stemmers(S, t).sort((a, b) => (S.sp[a].w || 0) 
 const gooier = S => { const p = S.sp[S.gw], t = S.x && S.x.t; return p && p.on && p.t === t && stemmers(S, t).length > 1 ? S.gw : null; };
 const mag = (S, pid) => { const g = gooier(S); return !g || g === pid || !!S.x.vrij; };
 /* Hoe lang wachten we op de gooier voordat het hele team mag? */
-const geduld = S => (S.f === 'spel' && S.x && !S.x.vrij && ['gooi', 'ehbo', 'kaart', 'act'].includes(S.x.k) && gooier(S) ? (S.x.k === 'act' ? 25000 : 8000) : Infinity);
+const geduld = S => (S.f === 'spel' && S.x && !S.x.vrij && ['gooi', 'ehbo', 'kaart', 'act'].includes(S.x.k) && gooier(S) ? (S.x.k === 'act' ? 25000 : 12000) : Infinity);
 const VRAAGT = ['koop', 'thuis', 'over']; // hier zegt het team ja of nee
 const stemt = S => !!S.x && VRAAGT.includes(S.x.k) && stemmers(S, S.x.t).length > 1;
 /* Staat de uitslag vast? true of false, of null als het nog kan omslaan. Bij gelijke stand beslist de gooier. om: de tijd is om. */
@@ -119,7 +119,7 @@ function beurt(S) {
 }
 function volgende(S) {
   S.b++;
-  if (S.b < S.vg.length) return beurt(S);
+  if (S.b < S.vg.length) return S.vg.length > 5 && S.b === Math.ceil(S.vg.length / 2) ? tussendoor(S) : beurt(S);
   if (S.laatste) return einde(S);
   moment(S);
 }
@@ -219,12 +219,14 @@ function juryKlaar(S, G) {
 }
 
 const nietDoor = (S, G) => { Object.assign(G, geheim()); uit(S, 'De opdracht gaat niet door. Volgende keer beter.'); };
-const jury = S => { const { t, c, mo } = S.x; fase(S, 'jury', 20000, { t, c, in: [], ...(mo ? { mo } : {}) }); };
+const jury = S => { const { t, c, mo } = S.x; fase(S, 'jury', 12000, { t, c, in: [], ...(mo ? { mo } : {}) }); };
 
 /* ---------- minispellen: na elke ronde één, om de beurt en in elk potje in een andere volgorde ---------- */
+const vulMomenten = S => { if (!S.dm.length) S.dm = schud(['schat', 'stem', ...(!S.cfg.simpel ? ['bod'] : S.cfg.act ? ['act'] : [])]); };
+/* Met zes teams of meer wacht je lang op je beurt. Daarom halverwege de ronde ook een vraag waar iedereen aan meedoet. */
+function tussendoor(S) { vulMomenten(S); const i = S.dm.findIndex(k => k === 'schat' || k === 'stem'), k = S.dm.splice(i, 1)[0]; S.dm.push(k); vraag(S, k); }
 function moment(S) {
-  if (!S.dm.length) S.dm = schud(['schat', 'stem', ...(!S.cfg.simpel ? ['bod'] : S.cfg.act ? ['act'] : [])]);
-  let k = S.dm.shift(); S.dm.push(k);
+  vulMomenten(S); let k = S.dm.shift(); S.dm.push(k);
   if (k === 'act') { // simpel: wie de minste opdrachten had, is aan de beurt
     const t = schud(S.vg.filter(u => online(S, u))).sort((a, b) => (S.tm[a].op || 0) - (S.tm[b].op || 0))[0];
     if (t != null) { S.gw = volgendeGooier(S, t); if (S.gw) S.sp[S.gw].w = S.r; return opdracht(S, t, { voor: '', mo: 1 }); }
@@ -232,10 +234,9 @@ function moment(S) {
   }
   const vrij = PLEK.filter(i => S.ez[i] == null);
   if (k === 'bod' && !vrij.length) k = 'schat';
-  if (k === 'schat') fase(S, 'schat', 45000, { q: trek(S, 'dv', alle(VRAAG)), in: [] });
-  else if (k === 'bod') fase(S, 'bod', 35000, { i: schud(vrij)[0], in: [] });
-  else fase(S, 'stem', 30000, { q: trek(S, 'ds', alle(STEM)), in: [] });
+  if (k === 'bod') fase(S, 'bod', 35000, { i: schud(vrij)[0], in: [] }); else vraag(S, k);
 }
+const vraag = (S, k) => (k === 'schat' ? fase(S, 'schat', 45000, { q: trek(S, 'dv', alle(VRAAG)), in: [] }) : fase(S, 'stem', 30000, { q: trek(S, 'ds', alle(STEM)), in: [] }));
 function uitslag(S, G) {
   const x = S.x, d = { m: x.k }, simpel = S.cfg.simpel;
   if (x.k === 'schat') {
@@ -347,7 +348,7 @@ function tijd(S, G) {
     case 'jury': return juryKlaar(S, G);
     case 'uit': return x.mo ? nieuweRonde(S) : volgende(S);
     case 'schat': case 'bod': case 'stem': return uitslag(S, G);
-    case 'uitslag': return nieuweRonde(S);
+    case 'uitslag': return S.b < S.vg.length ? beurt(S) : nieuweRonde(S); // halverwege een lange ronde gaan de beurten gewoon verder
     default: return T ? volgende(S) : beurt(S);
   }
 }
