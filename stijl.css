@@ -80,7 +80,7 @@ input::placeholder{color:#6B84A3;font-weight:500}
 .kroon{position:absolute;top:0;left:50%;width:17px;height:13px;margin-left:5px}
 .plus{position:absolute;top:calc(100% + 5px);padding:1px 5px;background:var(--groen);font:800 16px/1.2 Bord,sans-serif;white-space:nowrap;z-index:3;animation:op 2.2s forwards;pointer-events:none}.plus.min{background:var(--rood)}
 @keyframes op{0%{transform:translateY(8px) scale(.8);opacity:0}12%{transform:none;opacity:1}75%{transform:none;opacity:1}100%{transform:translateY(-8px);opacity:0}}
-.kaart{position:relative;height:min(100vw,calc(100vh - 400px),620px);height:min(100vw,calc(100dvh - 330px),620px);min-height:230px;overflow:hidden;background:var(--lucht)}
+.kaart{position:relative;height:min(100vw,calc(100vh - 440px),620px);height:min(100vw,calc(100dvh - 370px),620px);min-height:230px;overflow:hidden;background:var(--lucht)}
 svg.bord{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;user-select:none;-webkit-user-select:none}
 svg.berg{will-change:transform}
 svg.bord text{font-family:Bord,sans-serif;text-anchor:middle;font-weight:800}

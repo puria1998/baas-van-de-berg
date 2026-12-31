@@ -134,7 +134,7 @@ function skelet() {
   if ($('.spel')) return;
   app.innerHTML = TV ? '<main class="spel"><div class="kaart"><div class="b"></div></div><div class="top"></div><div class="pan"></div><div class="lijst"></div><div class="meedoen"></div><div class="groot" hidden></div><div class="worp" hidden aria-hidden="true"></div></main>'
     : '<main class="spel"><div class="top"></div><div class="stand"></div><div class="kaart"><div class="b"></div></div><div class="pan"></div><div class="groot" hidden></div><div class="worp" hidden aria-hidden="true"></div></main>';
-  const b = $('.kaart .b'); b.style.height = '100%'; B.maak(b); pos = {}; panKey = grootKey = '';
+  const b = $('.kaart .b'); b.style.height = '100%'; B.maak(b); pos = {}; panKey = grootKey = ''; dob = { k: '' }; vinger = null;
   if (TV) $('.meedoen').innerHTML = `<div class="qr">${qr(link())}</div><div><p>Later binnen? Scan en doe mee.</p><p class="code">${esc(code)}</p></div>${tvKnoppen()}`;
 }
 const minuten = () => Math.max(0, Math.ceil(S.cfg.min - S.ms / 60000)), gelddelta = {};
@@ -178,7 +178,7 @@ let dob = { k: '' }, dobRaf = 0, vinger = null; const rustig = matchMedia('(pref
 const tok = (v, t = 0) => { toon(330 + Math.random() * 90, t, .05, v, 'triangle', 120); toon(1500 + Math.random() * 500, t, .025, v * .4, 'square', 600); };
 const loopDob = () => { if (!dobRaf) dobRaf = requestAnimationFrame(tekenDob); };
 function dobMaat() { const w = $('.worp').getBoundingClientRect(), m = $('svg.bord').getScreenCTM(), d = Math.round(Math.max(46, Math.min(190, m.a * 134))); return { d, w, op: (x, y) => [m.a * x + m.e - w.left, m.d * y + m.f - w.top] }; }
-function handPlek(m, i) { const h = $('.hand'); if (!h) return null; const r = h.getBoundingClientRect(), t = h.querySelector('p').offsetHeight, vrij = r.height - t, z = m.d * Math.max(0, Math.min(1.5, 5 * (vrij / m.d / 1.56 - 1))); return vrij < m.d * 1.25 ? null : { x: r.left - m.w.left + r.width / 2 + (i ? .68 : -.68) * (m.d + z * .2), y: r.top - m.w.top + vrij / 2 + z * .42 + m.d * .12, z }; }
+function handPlek(m, i) { const h = $('.hand'); if (!h) return null; const r = h.getBoundingClientRect(), t = h.querySelector('p').offsetHeight, vrij = r.height - t, z = m.d * Math.max(-1.3, Math.min(1.5, 5 * (vrij / m.d / 1.56 - 1))), past = vrij >= 50, tip = past ? 'Veeg ze het bord op, of druk op Gooi.' : 'Druk op Gooi.', p = h.querySelector('p'); if (p.textContent !== tip) p.textContent = tip; return !past ? null : { x: r.left - m.w.left + r.width / 2 + (i ? .68 : -.68) * (m.d + z * .2), y: r.top - m.w.top + vrij / 2 + Math.max(0, z) * .42 + m.d * .12, z }; }
 function tekenDob() {
   dobRaf = 0; const el = $('.worp'); if (!el || !dob.k) return; const t = nu(), m = dobMaat(); let door = false; el.style.setProperty('--d', m.d + 'px'); el.hidden = false;
   [0, 1].forEach(i => {
@@ -220,9 +220,9 @@ document.addEventListener('pointermove', e => {
 document.addEventListener('pointerup', e => {
   const v = vinger; if (!v || v.id !== e.pointerId) return; const [t, x, y] = v.pad[0], dt = Math.max(16, nu() - t), snel = Math.hypot(e.clientX - x, e.clientY - y) / dt, k = $('.kaart').getBoundingClientRect();
   const tik = nu() - v.t0 < 350 && Math.hypot(e.clientX - v.x0, e.clientY - v.y0) < 12, opBord = e.clientX > k.left && e.clientX < k.right && e.clientY > k.top && e.clientY < k.bottom;
-  if (dob.k === 'hand' && (tik || opBord || snel > .45)) werp(); else { vinger = null; loopDob(); }
+  if (dob.k === 'hand' && (tik || opBord || snel > .45)) werp(); else { vinger = null; paneel(); loopDob(); }
 });
-['pointercancel', 'blur'].forEach(n => addEventListener(n, () => { if (vinger) { vinger = null; loopDob(); } }));
+['pointercancel', 'blur'].forEach(n => addEventListener(n, () => { if (vinger) { vinger = null; if (S && S.x) paneel(); loopDob(); } }));
 /* van plek naar plek met een boogje */
 function sprong(e, a) { if (!e || !e.animate || rustig.matches) return; const b = e.style.transform, g = s => (s.match(/-?[\d.]+/g) || []).map(Number), [p, q] = [g(a), g(b)]; if (p.length < 2 || q.length < 2) return; e.animate([{ transform: a }, { transform: `translate(${(p[0] + q[0]) / 2}px,${(p[1] + q[1]) / 2 - 44}px) scale(1.42)` }, { transform: b }], { duration: 215, easing: 'linear' }); }
 function lopen(d) { // de pion stapt van veld naar veld
@@ -284,7 +284,7 @@ function inhoud() {
 function paneel(dwing) {
   const x = S.x, el = $('.pan'); if (!el) return;
   const key = [x.id, bezig === x.id, keus[x.id], x.k === 'jury' && (TV || mijn() == null || mijn() === x.t) ? x.in.length : '', x.vrij, R.gooier(S), R.stemt(S), x.k === 'loop' ? nu() < klaarLoop : '', mijn(), S.pz, baas(), x.t != null ? R.naam(S, x.t) : ''].join();
-  if (key === panKey && !dwing) return tellen(); panKey = key;
+  if (key === panKey && !dwing) return tellen(); if (vinger && dob.id === x.id && !S.pz && !dwing) return; panKey = key; // geen nieuw paneel zolang er een vinger op de stenen ligt: op een iPhone raak je de veeg dan kwijt
   const ons = !S.pz && !TV && x.t === mijn() && x.t != null, doe = ons && R.mag(S, pid); el.classList.toggle('jij', ons && (x.k === 'gooi' || x.k === 'ehbo')); el.classList.toggle('vol', !TV && !S.pz && (x.k === 'act' || x.k === 'jury')); // een opdracht vult de telefoon, zodat de tekst altijd past
   if (S.pz) { zet(el, `<h2>Pauze</h2><p>${baas() ? 'Klaar om verder te gaan?' : 'De spelleider zet het spel zo weer aan.'}</p>${baas() && !TV ? '<div class="knoppen"><button class="sign" data-a="verder">Ga verder</button></div>' : ''}`); return; }
   const heeftKlok = !['loop', 'uit', 'start', 'laatste'].includes(x.k), wacht = !doe && (x.k === 'gooi' || x.k === 'ehbo'), h = inhoud();

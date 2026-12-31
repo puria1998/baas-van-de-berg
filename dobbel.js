@@ -18,7 +18,7 @@ const html = () => '<i class="schaduw"></i><i class="schaduw"></i>' + '<div clas
 function teken(laag, i, st, d, kl) {
   const e = laag.querySelectorAll('.dob')[i], s = laag.querySelectorAll('.schaduw')[i], w = st.r;
   const hoog = Math.max(0, st.z) + d / 2 * (Math.abs(w[6]) + Math.abs(w[7]) + Math.abs(w[8]) - 1), m = maal(KIJK, w), n = v => v.toFixed(4); // op een punt staat hij hoger dan plat
-  e.style.transform = `translate(${st.x.toFixed(1)}px,${(st.y - hoog * .42).toFixed(1)}px) scale(${n(1 + hoog / (5 * d))}) perspective(${Math.round(5 * d)}px) matrix3d(${n(m[0])},${n(m[3])},${n(m[6])},0,${n(m[1])},${n(m[4])},${n(m[7])},0,${n(m[2])},${n(m[5])},${n(m[8])},0,0,0,0,1)`;
+  e.style.transform = `translate(${st.x.toFixed(1)}px,${(st.y - hoog * .42).toFixed(1)}px) scale(${n(1 + (st.z < 0 ? st.z : hoog) / (5 * d))}) perspective(${Math.round(5 * d)}px) matrix3d(${n(m[0])},${n(m[3])},${n(m[6])},0,${n(m[1])},${n(m[4])},${n(m[7])},0,${n(m[2])},${n(m[5])},${n(m[8])},0,0,0,0,1)`;
   const licht = v => { const b = klem((m[0] * v[0] + m[1] * v[1] + m[2] * v[2]) * -.3 + (m[3] * v[0] + m[4] * v[1] + m[5] * v[2]) * -.5 + (m[6] * v[0] + m[7] * v[1] + m[8] * v[2]) * .81), k = .58 + b * .46; return `rgb(${kl.map(c => Math.round(Math.min(255, c * k))).join()})`; };
   const vl = e.querySelectorAll('.vlak'), kn = e.querySelectorAll('.kern b'); Object.values(KANT).forEach((k, j) => { vl[j].style.backgroundColor = kn[j].style.backgroundColor = licht(k[1]); });
   s.style.transform = `translate(${(st.x + hoog * .3).toFixed(1)}px,${(st.y + d * .3 + hoog * .28).toFixed(1)}px) scale(${n(1 + hoog / (3 * d))})`; s.style.opacity = n(.5 / (1 + hoog / d));
